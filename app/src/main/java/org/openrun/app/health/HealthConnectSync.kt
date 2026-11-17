@@ -58,7 +58,12 @@ class HealthConnectSync(private val context: Context, private val repo: RunRepos
         if (client == null || !hasRequiredPermissions()) return 0
         var written = 0
         for (run in repo.pendingForHealth()) {
-            if (write(run)) written++
+            // a session Health Connect refuses stays pending; it must never take the app down (it runs at every launch)
+            val ok = try { write(run) } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                android.util.Log.w("openrun-health", "could not write run ${run.id}", e); false
+            }
+            if (ok) written++
         }
         return written
     }

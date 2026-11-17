@@ -22,7 +22,20 @@ class HealthExportTest {
     @Test fun theWindowStretchesToTheLastFixAfterAPause() {
         // 60 s of active time, but the last fix came 120 s after the start
         val (_, e) = HealthExport.window(1_000, 60, listOf(p(2_000), p(121_000)))
-        assertEquals(121_000L, e)
+        assertEquals(121_001L, e)
+    }
+
+    @Test fun everyRoutePointEndsUpStrictlyBeforeTheEnd() {
+        // the bug of 2026-11-15: a fix right on the end of the session made Health Connect refuse it (and the app crash)
+        val pts = listOf(p(2_000), p(60_000), p(121_000))
+        val (s, e) = HealthExport.window(1_000, 60, pts)
+        val route = HealthExport.routePoints(pts, s, e)
+        assertEquals(3, route.size)
+        assertTrue(route.all { it.timeMs >= s && it.timeMs < e })
+    }
+
+    @Test fun aFixOnTheEndIsLeftOutOfTheRoute() {
+        assertEquals(listOf(2_000L, 5_000L), HealthExport.routePoints(listOf(p(2_000), p(5_000), p(10_000)), 1_000, 10_000).map { it.timeMs })
     }
 
     @Test fun aFixBeforeTheStartDoesNotMoveTheEnd() {
