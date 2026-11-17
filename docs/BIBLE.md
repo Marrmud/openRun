@@ -1,7 +1,7 @@
 # La bible d'openRun
 
 Document vivant. Chaque décision est datée et garde sa raison, pour ne pas la rediscuter par erreur.
-Dernière mise à jour: 2026-10-25.
+Dernière mise à jour: 2026-10-29.
 
 ## 1. Vision
 
@@ -69,6 +69,7 @@ Une appli de course **complète et gratuite**, qui n'enferme aucune fonction uti
 | D40 | 2026-10-28 | **Les marches sont numérotées comme les courses** (« Marche · 3 / 6 ») partout en course | On se perdait pendant les marches. |
 | D41 | 2026-10-28 | En Focus, **toucher « Ensuite » ouvre la Chronologie**. Le signal de départ et d'arrivée est le **bip du compte à rebours, deux fois, vite**. Échauffement: icône bras levés (étirement); retour au calme: icône assise (on respire) | Retour sur le téléphone: un son de touche de téléphone ne collait pas; deux phases différentes méritent deux icônes. |
 | D42 | 2026-10-28 | **L'aperçu montre le bloc qui se répète** dans l'ordre où on le court, avec « 2 × » dessus (maquette 4 bis), pour les séances simples comme variées. **En Chronologie, toucher une barre ou une ligne va à cet intervalle**, avec « Annuler » quelques secondes (on revient exactement où on était). Les barres gardent une largeur proportionnelle à la durée mais jamais sous 16 dp, et la barre défile si la séance ne tient pas (maquette 6 bis). **On glisse** entre Focus, Chronologie et Complet, et entre Accueil, Parcours et Historique; toucher un onglet fait un fondu court | Retours sur le téléphone: « Cour/se » coupé sur les séances variées; envie d'aller directement à un intervalle. |
+| D43 | 2026-10-29 | **Une seule séance à la fois, et on ne casse pas celle qui tourne**: démarrer une autre séance (programme, aperçu, course libre) pendant qu'une séance tourne ouvre « Une séance est déjà en cours » (Reprendre la séance / Annuler). Les réglages lus une fois au départ (**mode tapis**, **mode musique**, qui décide du focus audio) sont figés jusqu'à la fin, avec « Modifiable après la séance en cours »; les autres (voix, bips, volumes, vibrations, poids…) s'appliquent tout de suite. Sur l'accueil, sous « Reprendre », **« Arrêter la séance »** (rouge clair) ouvre la même feuille qu'en course; « Continuer à courir » ramène à l'écran de course, « Enregistrer » ouvre le bilan | Retour de l'auteur: depuis l'accueil, on peut toucher à tout pendant une séance; il faut pouvoir l'arrêter de là, et rien ne doit la casser. |
 
 ### Audio: règles non négociables
 
@@ -104,6 +105,7 @@ Si on s'inspire des *données* des programmes C25K, vérifier leur statut (les p
 
 ## 5. Journal de bord
 
+- 2026-10-29: garde-fous pendant une séance (D43): une seule séance à la fois, mode tapis et mode musique figés en course, « Arrêter la séance » sur la carte de l'accueil. **À revoir**: l'affichage du bloc qui se répète avec « 2 × » (aperçu, D42) n'est pas encore assez clair. **À revoir** aussi: l'animation du retour en arrière entre écrans n'est pas belle. Rappel: le lot 2 de la refonte v2 (2026-10-28, D41 et D42) a été poussé en WIP, pas encore testé dehors.
 - 2026-10-28: retours après une première vraie séance (D36 à D40): couleurs des phases revues (course vert, marche jaune, échauffement / retour au calme neutre, avec icônes), fin de séance mise en avant, bips plus forts avec leur propre volume et un signal de départ / arrivée, plus de bip de changement après le 3, 2, 1, compteur des marches. Maquette v2 mise à jour (écrans 4 à 8, 5 bis marche, 8 bis séance terminée, 13 réglages); le point de l'anneau du Focus était décalé vers l'intérieur, corrigé. Premier lot de la refonte dans l'appli: écran de course (couleurs, pastilles, compteur des marches, point sur l'anneau, bouton de fin), bips (volume, signal de départ et d'arrivée, D39), couleurs des phases reportées dans l'aperçu et le détail d'une séance. Pas encore compilé ni testé sur téléphone.
 - 2026-10-25: cadrage, décisions D1 à D13, maquette téléphone v0.
 - 2026-10-27: décisions sur les autorisations (D32 à D35): permissions en contexte, GPS optionnel par défaut désactivé, écran d'introduction avec interrupteurs, notifications de rappel avec le calendrier, état et guide batterie. À faire après les premiers retours d'une vraie sortie.

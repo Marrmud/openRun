@@ -104,6 +104,11 @@
     <string name="duration_ms">%1$d min %2$02d s</string>
 
     <string name="session_running">Séance en cours</string>
+    <string name="stop_session">Arrêter la séance</string>
+    <string name="busy_title">Une séance est déjà en cours</string>
+    <string name="busy_body">Termine-la avant d\'en commencer une autre.</string>
+    <string name="busy_resume">Reprendre la séance</string>
+    <string name="after_run">Modifiable après la séance en cours</string>
     <string name="interrupted_title">Séance interrompue</string>
     <string name="interrupted_body">Une séance s\'est arrêtée avant la fin (%1$s, %2$s km). Tu peux la garder ou la supprimer.</string>
     <string name="keep_it">Enregistrer</string>

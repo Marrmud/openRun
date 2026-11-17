@@ -739,7 +739,7 @@ private fun SlideToUnlock(onSliding: (Boolean) -> Unit, onUnlock: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FinishSheet(s: RunUiState, onSave: () -> Unit, onDiscard: () -> Unit, onDismiss: () -> Unit) {
+internal fun FinishSheet(s: RunUiState, onSave: () -> Unit, onDiscard: () -> Unit, onDismiss: () -> Unit, onKeepRunning: () -> Unit = onDismiss) {
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.finish_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -754,7 +754,7 @@ private fun FinishSheet(s: RunUiState, onSave: () -> Unit, onDiscard: () -> Unit
                 onClick = onDiscard, modifier = Modifier.fillMaxWidth().height(56.dp),
                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer),
             ) { Text(stringResource(R.string.discard)) }
-            androidx.compose.material3.TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.keep_running)) }
+            androidx.compose.material3.TextButton(onClick = onKeepRunning, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.keep_running)) }
         }
     }
 }

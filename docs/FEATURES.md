@@ -121,6 +121,11 @@ Le périmètre précis du MVP, qui fait foi, est dans [MVP.md](MVP.md). « MVP m
 | Écran verrouillé: invisible par-dessus la course, il se montre (verre dépoli sur l'écran flouté) quand on le règle ou qu'on touche l'écran; on glisse pour ouvrir | Fait |
 | Choisir une intensité de vibration fait vibrer à cette intensité | Fait |
 | Toucher l'onglet déjà ouvert met en avant l'action (Démarrer, programme en cours) au lieu de recharger | Fait |
+| Une seule séance à la fois: en démarrer une autre propose de reprendre celle en cours (D43) | Fait |
+| Mode tapis et mode musique figés pendant une séance (D43) | Fait |
+| Accueil: « Arrêter la séance » sous « Reprendre », même feuille qu'en course (D43) | Fait |
+| **À revoir**: l'aperçu du bloc qui se répète avec « 2 × » (D42) n'est pas assez clair | À faire (refonte v2) |
+| **À revoir**: l'animation du retour en arrière (transition entre écrans) n'est pas belle | À faire (refonte v2) |
 
 ## Paramètres
 

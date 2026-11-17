@@ -59,6 +59,7 @@ import org.openrun.app.ui.components.BrandTitle
 import org.openrun.app.ui.components.LineColor
 import org.openrun.app.ui.components.PillTabs
 import org.openrun.app.R
+import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.launch
 import org.openrun.app.ui.SettingsViewModel
 import org.openrun.app.ui.openRun
@@ -71,6 +72,8 @@ import org.openrun.core.VibrationIntensity
 fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
     val s by vm.settings.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
+    // what a session reads once at its start (GPS or not, the audio focus) waits for the session to end
+    val running = org.openrun.app.run.RunSession.state.collectAsState().value != null
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(start = 6.dp, end = 18.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
@@ -103,7 +106,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                 }
             }
             }
-            AnimatedVisibility(s.playsSound) { MusicBlock(s) { m -> vm.update { it.copy(musicMode = m) } } }
+            AnimatedVisibility(s.playsSound) { MusicBlock(s, enabled = !running) { m -> vm.update { it.copy(musicMode = m) } } }
 
             // ---- vibrations ----
             Section(Icons.Filled.Vibration, R.string.section_vibrations)
@@ -126,7 +129,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
             SetGroup {
             SwitchRow(R.string.keep_screen_on, R.string.keep_screen_on_sub, s.keepScreenOn) { v -> vm.update { it.copy(keepScreenOn = v) } }
             SwitchRow(R.string.lock_at_start, R.string.lock_at_start_sub, s.lockAtStart) { v -> vm.update { it.copy(lockAtStart = v) } }
-            SwitchRow(R.string.treadmill, R.string.treadmill_sub, s.treadmill) { v -> vm.update { it.copy(treadmill = v) } }
+            SwitchRow(R.string.treadmill, if (running) R.string.after_run else R.string.treadmill_sub, s.treadmill, enabled = !running) { v -> vm.update { it.copy(treadmill = v) } }
             SwitchRow(R.string.auto_pause, R.string.auto_pause_sub, s.autoPause) { v -> vm.update { it.copy(autoPause = v) } }
             StyleRow(s.defaultStyle) { st -> vm.update { it.copy(defaultStyle = st) } }
             StepperRow(R.string.weekly_goal, stringResource(R.string.goal_value, s.weeklyGoal), { vm.update { it.copy(weeklyGoal = it.weeklyGoal - 1) } }, { vm.update { it.copy(weeklyGoal = it.weeklyGoal + 1) } })
@@ -224,13 +227,13 @@ private fun SetGroup(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun SwitchRow(@StringRes title: Int, @StringRes subtitle: Int?, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun SwitchRow(@StringRes title: Int, @StringRes subtitle: Int?, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
             if (subtitle != null) Text(stringResource(subtitle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onChange)
+        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
     }
 }
 
@@ -254,13 +257,15 @@ private fun <T> Segmented(options: List<T>, selected: T, label: @Composable (T) 
 
 /** What the voice does to the music or video playing: the setting that decides whether audio focus is asked for. */
 @Composable
-private fun MusicBlock(s: AppSettings, onMode: (MusicMode) -> Unit) {
+private fun MusicBlock(s: AppSettings, enabled: Boolean, onMode: (MusicMode) -> Unit) {
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.with_music), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (!enabled) Text(stringResource(R.string.after_run), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Segmented(
             options = MusicMode.entries.toList(), selected = s.musicMode,
             label = { stringResource(when (it) { MusicMode.OVERLAY -> R.string.music_overlay; MusicMode.DUCK -> R.string.music_duck; MusicMode.PAUSE -> R.string.music_pause }) },
-            onSelect = onMode,
+            onSelect = { if (enabled) onMode(it) },
+            modifier = if (enabled) Modifier else Modifier.graphicsLayer { alpha = 0.38f },
         )
         Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
             Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

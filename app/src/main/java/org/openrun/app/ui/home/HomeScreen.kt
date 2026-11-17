@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
@@ -86,6 +87,9 @@ fun HomeScreen(
     onSettings: () -> Unit,
     active: org.openrun.app.run.RunUiState? = null,
     onResume: () -> Unit = {},
+    /** "Terminer la séance ?" asked from the card: save or throw away the session without going back to it. */
+    onSaveActive: () -> Unit = {},
+    onDiscardActive: () -> Unit = {},
     interrupted: org.openrun.app.ui.HomeViewModel.Interrupted? = null,
     onSaveInterrupted: () -> Unit = {},
     onDiscardInterrupted: () -> Unit = {},
@@ -94,6 +98,14 @@ fun HomeScreen(
 ) {
     if (state == null) { Box(Modifier.fillMaxSize()); return }
     var preview by remember { mutableStateOf<Int?>(null) }
+    var stopping by remember { mutableStateOf(false) }
+    if (stopping && active != null) {
+        // the same sheet as on the run screen; "Continuer à courir" goes back to the run
+        org.openrun.app.ui.run.FinishSheet(
+            active, onSave = { stopping = false; onSaveActive() }, onDiscard = { stopping = false; onDiscardActive() },
+            onDismiss = { stopping = false }, onKeepRunning = { stopping = false; onResume() },
+        )
+    }
     val previewProgram = state.program
     if (preview != null && previewProgram != null) {
         SessionSheet(
@@ -162,7 +174,7 @@ fun HomeScreen(
         val progress = state.progress
         when {
             // a session is running (the app was left during it): the card of the day becomes the way back to it
-            active != null -> ActiveCard(active, onResume, highlight)
+            active != null -> ActiveCard(active, onResume, onStop = { stopping = true }, highlight)
             program == null -> WelcomeCard(onChooseStart)
             progress?.currentIndex == null -> DoneCard(onChooseStart)
             else -> TodayCard(
@@ -219,7 +231,7 @@ private val HeroMeta = Color(0xFFCDEBE4)
 
 /** The session left running: its name, how far it is, and a white "Reprendre" that flashes like "Démarrer". */
 @Composable
-private fun ActiveCard(active: org.openrun.app.run.RunUiState, onResume: () -> Unit, highlight: Highlight) {
+private fun ActiveCard(active: org.openrun.app.run.RunUiState, onResume: () -> Unit, onStop: () -> Unit, highlight: Highlight) {
     val program = active.programId?.let { id -> org.openrun.core.Programs.all.firstOrNull { it.id == id } }
     val title = active.sessionIndex?.let { i -> program?.locate(i)?.let { (w, d) -> stringResource(R.string.week_day, w, d) } } ?: stringResource(R.string.free_run)
     HeroCard {
@@ -233,8 +245,15 @@ private fun ActiveCard(active: org.openrun.app.run.RunUiState, onResume: () -> U
             stringResource(R.string.resume_run), onClick = onResume, modifier = Modifier.padding(top = 16.dp), flash = highlight.play(),
             container = Color.White, content = MaterialTheme.colorScheme.primary,
         )
+        // a light red that still reads on the green card
+        TextButton(onClick = onStop, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            Icon(Icons.Rounded.Stop, null, Modifier.size(20.dp), tint = StopRed)
+            Text(stringResource(R.string.stop_session), color = StopRed, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp))
+        }
     }
 }
+
+private val StopRed = Color(0xFFFFB4AB)
 
 /** The green card of the day, with the faint ring of the logo in its corner. */
 @Composable

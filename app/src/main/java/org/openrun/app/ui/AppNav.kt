@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -104,6 +105,26 @@ fun AppNav() {
     // the run screen takes the color of the phase edge to edge, under the status and navigation bars too
     val live by org.openrun.app.run.RunSession.state.collectAsState()
     val onRun = route?.startsWith("run") == true
+
+    // one session at a time: starting another while one runs asks to go back to it instead
+    var busy by remember { androidx.compose.runtime.mutableStateOf(false) }
+    fun resumeRun() { live?.let { nav.navigate(Routes.run(it.programId, it.sessionIndex ?: 0, false, false)) } }
+    fun startRun(programId: String?, index: Int, sw: Boolean, sc: Boolean) {
+        if (org.openrun.app.run.RunSession.isActive) busy = true else nav.navigate(Routes.run(programId, index, sw, sc))
+    }
+    if (busy) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { busy = false },
+        title = { Text(stringResource(R.string.busy_title)) },
+        text = { Text(stringResource(R.string.busy_body)) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { busy = false; resumeRun() }) { Text(stringResource(R.string.busy_resume)) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { busy = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+    // a session saved away from the run screen (from the card of the home screen) still opens its summary
+    val savedAway by org.openrun.app.run.RunSession.savedRunId.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(savedAway, onRun) {
+        val id = savedAway
+        if (id != null && !onRun) { org.openrun.app.run.RunSession.savedRunId.value = null; nav.navigate(Routes.summary(id)) }
+    }
     val behind by androidx.compose.animation.animateColorAsState(
         if (onRun) org.openrun.app.ui.run.runScreenColor(live) else androidx.compose.material3.MaterialTheme.colorScheme.background,
         androidx.compose.animation.core.tween(400), label = "behind",
@@ -157,15 +178,17 @@ fun AppNav() {
                             val interrupted by vm.interrupted.collectAsStateWithLifecycle()
                             HomeScreen(
                                 active = active,
-                                onResume = { active?.let { nav.navigate(Routes.run(it.programId, it.sessionIndex ?: 0, false, false)) } },
+                                onResume = ::resumeRun,
+                                onSaveActive = { org.openrun.app.run.RunControl.save(app) },
+                                onDiscardActive = { org.openrun.app.run.RunControl.discard(app) },
                                 interrupted = interrupted,
                                 onSaveInterrupted = { vm.saveInterrupted { id -> nav.navigate(Routes.summary(id)) } },
                                 onDiscardInterrupted = vm::discardInterrupted,
                                 state = state,
-                                onStart = { id, i, sw, sc -> nav.navigate(Routes.run(id, i, sw, sc)) },
+                                onStart = ::startRun,
                                 onOtherSession = { nav.navigate(Routes.program(it)) },
                                 onChooseStart = { nav.navigate(Routes.start(false)) },
-                                onFreeRun = { nav.navigate(Routes.run(null, 0, false, false)) },
+                                onFreeRun = { startRun(null, 0, false, false) },
                                 onSettings = { nav.navigate(Routes.SETTINGS) },
                                 highlight = highlight(Routes.HOME),
                             )
@@ -208,7 +231,7 @@ fun AppNav() {
             composable(Routes.PROGRAM, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
                 val id = entry.arguments?.getString("id") ?: Programs.C25K
                 val vm: ProgramViewModel = viewModel(key = id, factory = factory(app) { ProgramViewModel(it, id) })
-                ProgramScreen(vm, onBack = { nav.popBackStack() }, onStart = { pid, i, sw, sc -> nav.navigate(Routes.run(pid, i, sw, sc)) })
+                ProgramScreen(vm, onBack = { nav.popBackStack() }, onStart = ::startRun)
             }
             composable(Routes.SETTINGS) {
                 val vm: SettingsViewModel = viewModel(factory = factory(app) { SettingsViewModel(it) })
