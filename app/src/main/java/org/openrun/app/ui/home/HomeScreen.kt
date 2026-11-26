@@ -81,7 +81,7 @@ import java.util.Locale
 @Composable
 fun HomeScreen(
     state: HomeState?,
-    onStart: (programId: String, index: Int, skipWarmup: Boolean, skipCooldown: Boolean) -> Unit,
+    onStart: (programId: String, index: Int, choice: org.openrun.app.run.StartChoice) -> Unit,
     onOtherSession: (programId: String) -> Unit,
     onChooseStart: () -> Unit,
     onFreeRun: () -> Unit,
@@ -111,7 +111,7 @@ fun HomeScreen(
     if (preview != null && previewProgram != null) {
         SessionSheet(
             program = previewProgram, index = preview!!, onDismiss = { preview = null },
-            onStart = { sw, sc -> val i = preview!!; preview = null; onStart(previewProgram.id, i, sw, sc) },
+            onStart = { c -> val i = preview!!; preview = null; onStart(previewProgram.id, i, c) },
         )
     }
     Column(

@@ -68,7 +68,7 @@ débuter, qui reste utile quand on progresse, et dont le code est ouvert pour qu
 ## Captures d'écran
 
 <p align="center">
-  <img src="docs/assets/screens-placeholder.png" alt="Captures d'écran à venir" width="100%">
+  <img src="docs/assets/screens.png" alt="Accueil, aperçu d'une séance, écran de course et historique" width="100%">
 </p>
 
 ## Installer
@@ -84,7 +84,7 @@ l'instant.
 
 <table>
 <tr><td width="150"><b>✅ Disponible (0.1.0)</b></td><td>Programmes guidés, course libre, écran de course (3 styles), voix / bips / vibrations, modes musique, rangs, objectif hebdomadaire, historique et détail, Health Connect, reprise après plantage.</td></tr>
-<tr><td><b>🚧 En cours</b></td><td>Éprouver le GPS et la voix sur des sorties réelles. Nouveau logo et habillage de l'appli (mascotte).</td></tr>
+<tr><td><b>🚧 En cours</b></td><td>Fin de la refonte (mascotte, couleurs des phases, aperçu avant de démarrer, séance oubliée), éprouvée sur de vraies sorties. Autorisations en contexte et GPS optionnel.</td></tr>
 <tr><td><b>⏭️ Prochainement</b></td><td><b>Appli Wear OS</b> (enregistrement autonome avec GPS et cardio, séance guidée au poignet, synchro avec le téléphone) · thème sombre et couleurs dynamiques · anglais.</td></tr>
 <tr><td><b>🗓️ Ensuite</b></td><td>Calendrier et plusieurs séances par jour · constructeur de séances et plans par objectif (10 km en 55 min…) · plan adaptatif · zones de fréquence cardiaque et d'allure, VO2max estimée · badges · export GPX · guide / FAQ.</td></tr>
 <tr><td><b>🔭 Plus tard</b></td><td>Carte du tracé · charge d'entraînement · suivi des chaussures · F-Droid · iOS et Apple Watch.</td></tr>

@@ -46,7 +46,7 @@ import org.openrun.core.AppSettings
  */
 @Composable
 fun RunRoute(
-    programId: String?, index: Int, skipWarmup: Boolean, skipCooldown: Boolean, onSaved: (Long) -> Unit, onClose: () -> Unit,
+    programId: String?, index: Int, choice: org.openrun.app.run.StartChoice, onSaved: (Long) -> Unit, onClose: () -> Unit,
     /** Saving goes through here: a session forgotten past its plan first asks whether to cut it (D44). */
     onSaveRequest: () -> Unit,
 ) {
@@ -61,7 +61,7 @@ fun RunRoute(
     var hadSession by rememberSaveable { mutableStateOf(false) }
 
     fun granted(p: String) = ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
-    fun startNow() { requested = true; RunControl.start(context, programId, index, skipWarmup, skipCooldown) }
+    fun startNow() { requested = true; RunControl.start(context, programId, index, choice) }
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { startNow() }
 
@@ -69,8 +69,10 @@ fun RunRoute(
     if (s == null) return
 
     // the first time through: start at once if nothing is missing
-    LaunchedEffect(s.treadmill) {
-        if (session == null && !requested && (s.treadmill || granted(Manifest.permission.ACCESS_FINE_LOCATION))) startNow()
+    // the choice of the preview wins over the default of the settings
+    val treadmill = choice.treadmill ?: s.treadmill
+    LaunchedEffect(treadmill) {
+        if (session == null && !requested && (treadmill || granted(Manifest.permission.ACCESS_FINE_LOCATION))) startNow()
     }
 
     LaunchedEffect(session) { if (session != null) hadSession = true }

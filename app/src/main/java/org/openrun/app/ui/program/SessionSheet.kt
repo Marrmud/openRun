@@ -35,8 +35,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.openrun.app.R
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.rounded.Repeat
 import org.openrun.app.ui.components.BrandTitle
 import org.openrun.app.ui.components.GoButton
+import org.openrun.app.ui.components.PillTabs
+import org.openrun.app.ui.openRun
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.background
 import org.openrun.app.ui.components.LineColor
 import org.openrun.app.ui.components.PhaseBadge
 import org.openrun.app.ui.components.TipBubble
@@ -46,77 +52,116 @@ import org.openrun.app.ui.tipText
 import org.openrun.core.PhaseKind
 import org.openrun.core.Program
 
-/** The session in detail, with the choice to skip the warm-up or the cool-down. */
+/**
+ * The session in detail, with the choice to skip the warm-up or the cool-down and, for this session only, to run
+ * outside with the GPS or on a treadmill (D48). The detail scrolls; where and "C'est parti" stay in sight at the
+ * bottom, with a soft fade above them while there is more to see.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SessionSheet(program: Program, index: Int, onDismiss: () -> Unit, onStart: (skipWarmup: Boolean, skipCooldown: Boolean) -> Unit) {
+fun SessionSheet(program: Program, index: Int, onDismiss: () -> Unit, onStart: (org.openrun.app.run.StartChoice) -> Unit) {
     val full = program.sessions[index]
     val (week, day) = program.locate(index)
     var skipWarmup by remember { mutableStateOf(false) }
     var skipCooldown by remember { mutableStateOf(false) }
+    // starts from the default of the settings; changing it here is for this session only, the settings stay as they are
+    val app = androidx.compose.ui.platform.LocalContext.current.openRun
+    val settings by app.settings.settings.collectAsState(initial = null)
+    var treadmill by remember { mutableStateOf<Boolean?>(null) }
+    val onTreadmill = treadmill ?: settings?.treadmill ?: false
     val shown = full.let { if (skipWarmup) it.withoutWarmup() else it }.let { if (skipCooldown) it.withoutCooldown() else it }
+    val scroll = rememberScrollState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    // the sheet's window stays over the screen until its way out is over, eating the next tap on another day:
+    // once it is going away and nearly out of sight, let it go at once
+    val screenHeight = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height
+    var gone by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(sheetState) {
+        // it starts hidden and slides up: only a sheet that was open can be on its way out
+        var opened = false
+        androidx.compose.runtime.snapshotFlow {
+            if (sheetState.currentValue == androidx.compose.material3.SheetValue.Expanded) opened = true
+            opened && sheetState.targetValue == androidx.compose.material3.SheetValue.Hidden &&
+                (runCatching { sheetState.requireOffset() }.getOrNull() ?: 0f) > screenHeight * 0.8f
+        }.collect { if (it && !gone) { gone = true; onDismiss() } }
+    }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surface) {
-        Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            BrandTitle(stringResource(R.string.week_day, week, day))
-            Text(stringResource(R.string.session_minutes, shown.totalSeconds / 60), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    ModalBottomSheet(onDismissRequest = { if (!gone) { gone = true; onDismiss() } }, sheetState = sheetState, containerColor = MaterialTheme.colorScheme.surface) {
+        Column {
+            Box(Modifier.weight(1f, fill = false)) {
+                Column(
+                    Modifier.verticalScroll(scroll).padding(horizontal = 20.dp).padding(bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    BrandTitle(stringResource(R.string.week_day, week, day))
+                    Text(stringResource(R.string.session_minutes, shown.totalSeconds / 60), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-            val tip = tipText(program.weeks[week - 1].tipKey)
-            if (tip.isNotEmpty()) TipBubble(tip, mascotSize = 34.dp, mint = true)
+                    val tip = tipText(program.weeks[week - 1].tipKey)
+                    if (tip.isNotEmpty()) TipBubble(tip, mascotSize = 34.dp, mint = true)
 
-            WorkoutBar(shown)
+                    WorkoutBar(shown)
 
-            PhaseSummary(shown)
+                    PhaseSummary(shown)
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.skip_warmup), style = MaterialTheme.typography.bodyLarge)
-                    Text(stringResource(R.string.skip_warmup_sub), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.skip_warmup), style = MaterialTheme.typography.bodyLarge)
+                            Text(stringResource(R.string.skip_warmup_sub), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = skipWarmup, onCheckedChange = { skipWarmup = it })
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.skip_cooldown), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        Switch(checked = skipCooldown, onCheckedChange = { skipCooldown = it })
+                    }
                 }
-                Switch(checked = skipWarmup, onCheckedChange = { skipWarmup = it })
+                // more below: the list fades out under the footer, so it reads as something to scroll
+                if (scroll.canScrollForward) Box(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(36.dp).background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surface.copy(alpha = 0f), MaterialTheme.colorScheme.surface)),
+                    ),
+                )
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.skip_cooldown), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Switch(checked = skipCooldown, onCheckedChange = { skipCooldown = it })
+            Column(Modifier.padding(horizontal = 20.dp).padding(top = 6.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.where_run), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                PillTabs(
+                    listOf(false, true), onTreadmill,
+                    label = { t -> stringResource(if (t) R.string.where_treadmill else R.string.where_outside) },
+                    onSelect = { treadmill = it },
+                )
+                GoButton(stringResource(R.string.lets_go), onClick = {
+                    onStart(org.openrun.app.run.StartChoice(skipWarmup, skipCooldown, treadmill = onTreadmill))
+                }, modifier = Modifier.padding(top = 4.dp))
             }
-
-            GoButton(stringResource(R.string.lets_go), onClick = { onStart(skipWarmup, skipCooldown) })
         }
     }
 }
 
 /**
- * The session as it is run (D42): the warm-up, the block that repeats in its order with "2 ×" on it, what is left, the
- * cool-down. One way to show simple sessions ("6 × run 1 min 30, walk 2 min") and mixed ones alike.
+ * The session as it is run (D42, D47): the warm-up, then each group in its place, a block done several times in a row
+ * on a soft panel headed by the repeat icon and "× 2", plain phases as plain lines, then the cool-down.
  */
 @Composable
 private fun PhaseSummary(workout: org.openrun.core.Workout) {
     val l = org.openrun.core.SessionLayouts.of(workout)
     Column {
         l.warmup?.let { PhaseLine(it) }
-        if (l.times > 1) {
-            Box(Modifier.fillMaxWidth().padding(top = 13.dp, bottom = 4.dp)) {
+        l.groups.forEach { g ->
+            if (g.repeated) {
                 Surface(
-                    shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, LineColor), modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                 ) {
-                    Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                        l.block.forEachIndexed { i, ph ->
-                            if (i > 0) androidx.compose.material3.HorizontalDivider(color = LineColor)
-                            PhaseLine(ph)
+                    Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(Icons.Rounded.Repeat, stringResource(R.string.repeat_times_desc, g.times), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("× ${g.times}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                        g.phases.forEach { PhaseLine(it) }
                     }
                 }
-                Surface(
-                    shape = RoundedCornerShape(9.dp), color = RunTheme.colors.ink, contentColor = androidx.compose.ui.graphics.Color.White,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 12.dp).offset(y = (-11).dp),
-                ) { Text("${l.times} ×", fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)) }
-            }
-        } else l.block.forEach { PhaseLine(it) }
-        l.rest.forEach { PhaseLine(it) }
+            } else g.phases.forEach { PhaseLine(it) }
+        }
         l.cooldown?.let { PhaseLine(it) }
     }
 }

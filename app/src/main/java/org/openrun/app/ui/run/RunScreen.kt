@@ -123,6 +123,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.GpsFixed
+import androidx.compose.material.icons.rounded.GpsOff
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.SkipNext
@@ -204,9 +206,15 @@ fun RunScreen(state: RunUiState, voiceOn: Boolean, initialStyle: ScreenStyle, lo
 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 RoundButton(onClick = { locked = true; lockShown = true; pokes++ }) { Icon(Icons.Rounded.Lock, stringResource(R.string.lock)) }
+                // GPS or not, seen at a glance: a forgotten treadmill setting shows before the first kilometer (D48)
+                Icon(
+                    if (state.gpsOn) Icons.Rounded.GpsFixed else Icons.Rounded.GpsOff,
+                    stringResource(if (state.gpsOn) R.string.gps else R.string.gps_off),
+                    Modifier.padding(start = 6.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Text(
                     stateTitle(state), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f).padding(start = 6.dp),
+                    modifier = Modifier.weight(1f).padding(start = 2.dp),
                 )
                 RoundButton(onClick = { actions.onToggleVoice() }, on = voiceOn) {
                     Icon(if (voiceOn) Icons.Rounded.RecordVoiceOver else Icons.Rounded.VoiceOverOff, stringResource(R.string.voice))

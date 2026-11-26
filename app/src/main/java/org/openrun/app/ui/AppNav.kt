@@ -61,7 +61,7 @@ private object Routes {
     const val START = "start?first={first}"
     const val PROGRAM = "program/{id}"
     const val SETTINGS = "settings"
-    const val RUN = "run?programId={programId}&index={index}&skipWarmup={skipWarmup}&skipCooldown={skipCooldown}"
+    const val RUN = "run?programId={programId}&index={index}&skipWarmup={skipWarmup}&skipCooldown={skipCooldown}&treadmill={treadmill}"
 
     const val SUMMARY = "summary/{runId}"
     const val DETAIL = "detail/{runId}"
@@ -70,8 +70,8 @@ private object Routes {
     fun summary(runId: Long) = "summary/$runId"
     fun start(first: Boolean) = "start?first=$first"
     fun program(id: String) = "program/$id"
-    fun run(programId: String?, index: Int, sw: Boolean, sc: Boolean) =
-        "run?programId=${programId ?: ""}&index=$index&skipWarmup=$sw&skipCooldown=$sc"
+    fun run(programId: String?, index: Int, c: org.openrun.app.run.StartChoice = org.openrun.app.run.StartChoice()) =
+        "run?programId=${programId ?: ""}&index=$index&skipWarmup=${c.skipWarmup}&skipCooldown=${c.skipCooldown}&treadmill=${c.treadmill ?: ""}"
 }
 
 // Going forward, the new screen slides in a little from the right while it fades in; going back (button or gesture),
@@ -117,9 +117,9 @@ fun AppNav() {
 
     // one session at a time: starting another while one runs asks to go back to it instead
     var busy by remember { androidx.compose.runtime.mutableStateOf(false) }
-    fun resumeRun() { live?.let { nav.navigate(Routes.run(it.programId, it.sessionIndex ?: 0, false, false)) } }
-    fun startRun(programId: String?, index: Int, sw: Boolean, sc: Boolean) {
-        if (org.openrun.app.run.RunSession.isActive) busy = true else nav.navigate(Routes.run(programId, index, sw, sc))
+    fun resumeRun() { live?.let { nav.navigate(Routes.run(it.programId, it.sessionIndex ?: 0)) } }
+    fun startRun(programId: String?, index: Int, choice: org.openrun.app.run.StartChoice) {
+        if (org.openrun.app.run.RunSession.isActive) busy = true else nav.navigate(Routes.run(programId, index, choice))
     }
     if (busy) androidx.compose.material3.AlertDialog(
         onDismissRequest = { busy = false },
@@ -216,7 +216,7 @@ fun AppNav() {
                                 onStart = ::startRun,
                                 onOtherSession = { nav.navigate(Routes.program(it)) },
                                 onChooseStart = { nav.navigate(Routes.start(false)) },
-                                onFreeRun = { startRun(null, 0, false, false) },
+                                onFreeRun = { startRun(null, 0, org.openrun.app.run.StartChoice()) },
                                 onSettings = { nav.navigate(Routes.SETTINGS) },
                                 highlight = highlight(Routes.HOME),
                             )
@@ -272,6 +272,7 @@ fun AppNav() {
                     navArgument("index") { type = NavType.IntType; defaultValue = 0 },
                     navArgument("skipWarmup") { type = NavType.BoolType; defaultValue = false },
                     navArgument("skipCooldown") { type = NavType.BoolType; defaultValue = false },
+                    navArgument("treadmill") { type = NavType.StringType; defaultValue = "" },
                 ),
             ) { entry ->
                 val a = entry.arguments
@@ -279,8 +280,11 @@ fun AppNav() {
                     onSaveRequest = ::requestSave,
                     programId = a?.getString("programId")?.takeIf { it.isNotEmpty() },
                     index = a?.getInt("index") ?: 0,
-                    skipWarmup = a?.getBoolean("skipWarmup") ?: false,
-                    skipCooldown = a?.getBoolean("skipCooldown") ?: false,
+                    choice = org.openrun.app.run.StartChoice(
+                        skipWarmup = a?.getBoolean("skipWarmup") ?: false,
+                        skipCooldown = a?.getBoolean("skipCooldown") ?: false,
+                        treadmill = a?.getString("treadmill")?.toBooleanStrictOrNull(),
+                    ),
                     onSaved = { id -> nav.navigate(Routes.summary(id)) { popUpTo(Routes.HOME) } },
                     onClose = { nav.popBackStack(Routes.HOME, inclusive = false) },
                 )

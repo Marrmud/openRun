@@ -70,6 +70,8 @@ class RunService : Service(), LocationListener {
         const val EXTRA_INDEX = "index"
         const val EXTRA_SKIP_WARMUP = "skipWarmup"
         const val EXTRA_SKIP_COOLDOWN = "skipCooldown"
+        /** Outside with the GPS or on a treadmill, for this session only; absent: the default of the settings. */
+        const val EXTRA_TREADMILL = "treadmill"
         // "run" was created silent (importance low) in 0.1.0 and Android never lets an app raise a channel's importance:
         // the session notification lives on a new channel, seen in the status bar but quiet (the session has its beeps)
         private const val OLD_CHANNEL = "run"
@@ -109,6 +111,8 @@ class RunService : Service(), LocationListener {
     private var lastCheckpointAt = 0L
     private var skipWarmup = false
     private var skipCooldown = false
+    private var treadmillChoice: Boolean? = null
+    private var treadmill = false
 
     // GPS
     private var gpsOn = false
@@ -169,6 +173,7 @@ class RunService : Service(), LocationListener {
         val program = programId?.let { id -> Programs.all.firstOrNull { it.id == id } }
         skipWarmup = intent.getBooleanExtra(EXTRA_SKIP_WARMUP, false)
         skipCooldown = intent.getBooleanExtra(EXTRA_SKIP_COOLDOWN, false)
+        treadmillChoice = if (intent.hasExtra(EXTRA_TREADMILL)) intent.getBooleanExtra(EXTRA_TREADMILL, false) else null
         workout = program?.sessions?.getOrNull(sessionIndex ?: 0)?.let { w ->
             w.let { if (skipWarmup) it.withoutWarmup() else it }.let { if (skipCooldown) it.withoutCooldown() else it }
         }
@@ -200,7 +205,8 @@ class RunService : Service(), LocationListener {
         audio = RunAudio(this)
 
         gpsOn = false
-        if (!settings.treadmill && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+        treadmill = treadmillChoice ?: settings.treadmill
+        if (!treadmill && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             try {
                 locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this, Looper.getMainLooper())
                 gpsOn = true
@@ -424,7 +430,7 @@ class RunService : Service(), LocationListener {
             paused = paused, autoPaused = autoPaused,
             workoutFinished = w != null && runState.finished,
             gpsOn = gpsOn, gpsAccuracyM = lastAccuracy,
-            treadmill = settings.treadmill || !gpsOn,
+            treadmill = treadmill || !gpsOn,
             sinceEndMs = Overrun.sinceEnd(endedAt, SystemClock.elapsedRealtime()),
         )
     }

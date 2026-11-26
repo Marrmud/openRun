@@ -62,7 +62,7 @@ import org.openrun.core.ProgramProgress
  * confirmation. Looking never changes anything.
  */
 @Composable
-fun ProgramScreen(vm: ProgramViewModel, onBack: () -> Unit, onStart: (programId: String, index: Int, skipWarmup: Boolean, skipCooldown: Boolean) -> Unit) {
+fun ProgramScreen(vm: ProgramViewModel, onBack: () -> Unit, onStart: (programId: String, index: Int, choice: org.openrun.app.run.StartChoice) -> Unit) {
     val program = vm.program
     val progress by vm.progress.collectAsState()
     val current = progress.currentIndex
@@ -71,14 +71,14 @@ fun ProgramScreen(vm: ProgramViewModel, onBack: () -> Unit, onStart: (programId:
     // weeks open: the current one, then any the user opens; finished weeks start closed
     val open = remember(program.id, currentWeek) { mutableStateListOf<Int>().apply { currentWeek?.let { add(it) } } }
     var pending by remember { mutableStateOf<JumpPlan?>(null) }
-    var pendingSkips by remember { mutableStateOf(false to false) }
+    var pendingChoice by remember { mutableStateOf(org.openrun.app.run.StartChoice()) }
     var sheetIndex by remember { mutableStateOf<Int?>(null) }
 
     fun pick(index: Int) { sheetIndex = index }
 
-    fun start(index: Int, sw: Boolean, sc: Boolean) {
+    fun start(index: Int, choice: org.openrun.app.run.StartChoice) {
         val plan = progress.planJump(index)
-        if (plan.isNoop) onStart(program.id, index, sw, sc) else { pendingSkips = sw to sc; pending = plan }
+        if (plan.isNoop) onStart(program.id, index, choice) else { pendingChoice = choice; pending = plan }
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -152,8 +152,8 @@ fun ProgramScreen(vm: ProgramViewModel, onBack: () -> Unit, onStart: (programId:
             },
             confirmButton = {
                 Button(onClick = {
-                    val (sw, sc) = pendingSkips
-                    vm.pick(plan) { onStart(program.id, plan.target, sw, sc) }; pending = null
+                    val choice = pendingChoice
+                    vm.pick(plan) { onStart(program.id, plan.target, choice) }; pending = null
                 }) { Text(stringResource(R.string.confirm)) }
             },
             dismissButton = { TextButton(onClick = { pending = null }) { Text(stringResource(R.string.cancel)) } },
@@ -163,7 +163,7 @@ fun ProgramScreen(vm: ProgramViewModel, onBack: () -> Unit, onStart: (programId:
     sheetIndex?.let { index ->
         SessionSheet(
             program = program, index = index, onDismiss = { sheetIndex = null },
-            onStart = { sw, sc -> sheetIndex = null; start(index, sw, sc) },
+            onStart = { c -> sheetIndex = null; start(index, c) },
         )
     }
 }

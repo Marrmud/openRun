@@ -106,6 +106,10 @@
 
     <string name="session_running">Séance en cours</string>
     <string name="stop_session">Arrêter la séance</string>
+    <string name="where_run">Où cours-tu cette séance ?</string>
+    <string name="where_outside">Dehors (GPS)</string>
+    <string name="where_treadmill">Tapis</string>
+    <string name="repeat_times_desc">À faire %d fois</string>
     <string name="back_to_run">Retour à la séance</string>
     <string name="live_running">En cours</string>
     <string name="live_paused">En pause</string>
@@ -249,8 +253,8 @@
     <string name="keep_screen_on_sub">Pendant la course seulement</string>
     <string name="lock_at_start">Verrouiller l\'écran au départ</string>
     <string name="lock_at_start_sub">L\'écran de course démarre verrouillé ; glisse pour l\'ouvrir</string>
-    <string name="treadmill">Mode tapis</string>
-    <string name="treadmill_sub">Sans GPS</string>
+    <string name="treadmill">Mode tapis par défaut</string>
+    <string name="treadmill_sub">Sans GPS. Modifiable pour chaque séance dans son aperçu</string>
     <string name="auto_pause">Auto-pause</string>
     <string name="auto_pause_sub">Course libre avec GPS : le chrono s\'arrête quand tu t\'arrêtes et repart avec toi</string>
     <string name="default_style">Style d\'écran par défaut</string>

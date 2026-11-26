@@ -3,7 +3,7 @@
 | Fichier | Source | Rendu |
 |---|---|---|
 | `banner.png` | `banner.html` | 3000 × 900 (×3), fond transparent |
-| `screens-placeholder.png` | `screens-placeholder.html` | 2000 × 940 (×2), en attendant les vraies captures |
+| `screens.png` | Captures du Pixel 9 Pro (accueil, aperçu, course, historique), sans la barre d'état, assemblées en une planche | 2764 × 1392 |
 
 Le mot-symbole (le « o » est la mascotte coureuse, en Fredoka 600) vient de la planche de marque
 [`design/brand-sheet`](../../design/brand-sheet). Pour régénérer une image après avoir modifié sa source HTML

@@ -124,24 +124,25 @@ Le périmètre précis du MVP, qui fait foi, est dans [MVP.md](MVP.md). « MVP m
 | Une seule séance à la fois: en démarrer une autre propose de reprendre celle en cours (D43) | Fait |
 | Mode tapis et mode musique figés pendant une séance (D43) | Fait |
 | Accueil: « Arrêter la séance » sous « Reprendre », même feuille qu'en course (D43) | Fait |
-| **À revoir**: l'aperçu du bloc qui se répète avec « 2 × » (D42) n'est pas assez clair | À faire (refonte v2) |
+| Aperçu « 2 × » revu: groupes, icône répéter et « × 2 » (D47) | Fait |
 | Animation du retour en arrière: glissement court avec fondu, au geste aussi (D46) | Fait |
 | Tours de l'historique sur deux lignes (le nom ne se coupe plus) | Fait |
 | Notification de séance visible (plus « silencieuse ») (D46) | Fait |
 | Accueil: chrono en grand, « En cours / En pause / Plan terminé », « Retour à la séance » (D46) | Fait |
 | Séance oubliée: notification « Séance terminée », relance à 10 min puis toutes les 30 min, « Couper à la fin / Tout garder / Supprimer » (D44) | Fait |
 | « Démarrer » ouvre l'aperçu, « C'est parti » lance; dans un programme, toucher un jour montre la séance avant toute question (D45) | Fait |
+| Aperçu par groupes: icône répéter et « × 2 » sur chaque bloc répété, le reste à sa place (D47) | Fait |
+| Aperçu: « Où cours-tu cette séance ? Dehors (GPS) / Tapis » pour la séance seule, à partir du réglage par défaut; bouton et choix fixés en bas; icône GPS sur l'écran de course (D48) | Fait |
 
 ## À faire plus tard (notés le 2026-11-17)
 
 | Sujet | Idée retenue | Quand |
 |---|---|---|
-| **Choisir GPS ou tapis dans l'aperçu** | « Dehors (GPS) / Tapis » choisi avant le départ, figé pendant la séance, et un petit « GPS activé » visible en course pour voir l'oubli. Pas de bascule en pleine course (tracé à trous, distance fausse). Rejoint D32 (GPS optionnel). Design à poser ensemble | Avec D32 à D35 |
-| **Vérifier Health Connect sans la montre** | Une sortie avec openRun seul: la séance doit apparaître une fois, source « openRun ». Puis régler le doublon avec la Pixel Watch | Prochaine sortie |
+| **GPS optionnel, suite de D48** | Le choix Dehors / Tapis est dans l'aperçu (fait). Reste: GPS désactivé par défaut au premier lancement, autorisation de position demandée au premier « Dehors », choix aussi pour la course libre | Avec D32 à D35 |
+| **Doublon Health Connect avec la montre** | Vérifié le 2026-11-26: openRun écrit bien (titre, tracé); la Pixel Watch écrit aussi sa course détectée. Une seule séance par sortie quand on fera l'appli montre | Phase montre |
 | **Raccourcir une séance depuis l'historique** | Dans le détail, couper la fin d'une séance enregistrée trop longue (temps, distance, tracé) | v1 |
 | **Export / import des données** | Sauvegarde complète en JSON et tracés en GPX, par le sélecteur de fichiers d'Android (Drive, dossier… au choix de l'utilisateur). Pas de synchro automatique avec un compte (D3, D9) | v1 |
 | **Conseils plus concrets** | Les conseils de semaine sont trop génériques (« 2 pas inspi, 2 pas expi »): à retravailler avec la page Guide | v1 |
-| **Aperçu « 2 × »** | Le bloc qui se répète n'est pas encore assez clair (D42) | Refonte v2 |
 
 ## Paramètres
 

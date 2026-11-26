@@ -46,18 +46,22 @@ object RunSession {
     val isActive: Boolean get() = state.value != null
 }
 
+/** What is chosen in the preview for this one session. [treadmill] null: the default of the settings (D48). */
+data class StartChoice(val skipWarmup: Boolean = false, val skipCooldown: Boolean = false, val treadmill: Boolean? = null)
+
 object RunControl {
     private fun send(context: Context, action: String, block: Intent.() -> Unit = {}) {
         val intent = Intent(context, RunService::class.java).setAction(action).apply(block)
         if (action == RunService.ACTION_START) context.startForegroundService(intent) else context.startService(intent)
     }
 
-    fun start(context: Context, programId: String?, index: Int, skipWarmup: Boolean, skipCooldown: Boolean) =
+    fun start(context: Context, programId: String?, index: Int, choice: StartChoice) =
         send(context, RunService.ACTION_START) {
             putExtra(RunService.EXTRA_PROGRAM, programId)
             putExtra(RunService.EXTRA_INDEX, index)
-            putExtra(RunService.EXTRA_SKIP_WARMUP, skipWarmup)
-            putExtra(RunService.EXTRA_SKIP_COOLDOWN, skipCooldown)
+            putExtra(RunService.EXTRA_SKIP_WARMUP, choice.skipWarmup)
+            putExtra(RunService.EXTRA_SKIP_COOLDOWN, choice.skipCooldown)
+            choice.treadmill?.let { putExtra(RunService.EXTRA_TREADMILL, it) }
         }
 
     fun pause(context: Context) = send(context, RunService.ACTION_PAUSE)
