@@ -63,16 +63,28 @@ fun RunRoute(
     fun granted(p: String) = ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
     fun startNow() { requested = true; RunControl.start(context, programId, index, choice) }
 
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { startNow() }
+    // the notification of the session (and of a forgotten one, D44) is asked for once, at the first session; the
+    // session starts whatever the answer, it runs without the notification too (D34)
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        scope.launch { app.settings.update { it.copy(notificationsAsked = true) } }
+        startNow()
+    }
+    fun proceed(s: AppSettings) {
+        val askNotif = android.os.Build.VERSION.SDK_INT >= 33 && !s.notificationsAsked && !granted(Manifest.permission.POST_NOTIFICATIONS)
+        if (askNotif) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) else startNow()
+    }
+    // only when the GPS was chosen and the position is missing (taken back in Android's settings, say): the preview
+    // already asks for it when "Dehors" is picked (D32)
+    val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { settings?.let { proceed(it) } }
 
     val s = settings
     if (s == null) return
 
-    // the first time through: start at once if nothing is missing
     // the choice of the preview wins over the default of the settings
     val treadmill = choice.treadmill ?: s.treadmill
-    LaunchedEffect(treadmill) {
-        if (session == null && !requested && (treadmill || granted(Manifest.permission.ACCESS_FINE_LOCATION))) startNow()
+    val needsLocation = !treadmill && !granted(Manifest.permission.ACCESS_FINE_LOCATION)
+    LaunchedEffect(Unit) {
+        if (session == null && !requested && !needsLocation) proceed(s)
     }
 
     LaunchedEffect(session) { if (session != null) hadSession = true }
@@ -101,12 +113,13 @@ fun RunRoute(
                 onToggleVoice = { scope.launch { app.settings.update { it.copy(voice = !it.voice) } } },
             ),
         )
-    } else if (!requested) {
+    } else if (!requested && needsLocation) {
         PermissionCard(
             onAllow = {
-                launcher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.POST_NOTIFICATIONS))
+                locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
             },
-            onWithoutGps = { startNow() },
+            // without the position the service runs the session by the clock
+            onWithoutGps = { proceed(s) },
         )
     }
 }

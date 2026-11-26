@@ -54,6 +54,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val weeklyGoal = intPreferencesKey("weekly_goal")
         val onboarded = booleanPreferencesKey("onboarded")
         val healthConnect = booleanPreferencesKey("health_connect")
+        val notificationsAsked = booleanPreferencesKey("notifications_asked")
     }
 
     private inline fun <reified E : Enum<E>> Preferences.enum(key: Preferences.Key<String>, default: E): E =
@@ -76,7 +77,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             musicMode = p.enum(K.musicMode, d.musicMode),
             keepScreenOn = p[K.keepScreenOn] ?: d.keepScreenOn,
             lockAtStart = p[K.lockAtStart] ?: d.lockAtStart,
-            treadmill = p[K.treadmill] ?: d.treadmill,
+            treadmill = p[K.treadmill] ?: AppSettings.treadmillWhenUnset(onboarded = p[K.onboarded] ?: false),
             autoPause = p[K.autoPause] ?: d.autoPause,
             defaultStyle = p.enum(K.defaultStyle, d.defaultStyle),
             weightKg = p[K.weightKg] ?: d.weightKg,
@@ -85,6 +86,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             weeklyGoal = p[K.weeklyGoal] ?: d.weeklyGoal,
             onboarded = p[K.onboarded] ?: d.onboarded,
             healthConnect = p[K.healthConnect] ?: d.healthConnect,
+            notificationsAsked = p[K.notificationsAsked] ?: d.notificationsAsked,
         ).sanitized()
     }
 
@@ -113,5 +115,6 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         p[K.weeklyGoal] = s.weeklyGoal
         p[K.onboarded] = s.onboarded
         p[K.healthConnect] = s.healthConnect
+        p[K.notificationsAsked] = s.notificationsAsked
     }
 }

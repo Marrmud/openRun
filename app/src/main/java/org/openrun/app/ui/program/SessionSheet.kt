@@ -68,7 +68,7 @@ fun SessionSheet(program: Program, index: Int, onDismiss: () -> Unit, onStart: (
     val app = androidx.compose.ui.platform.LocalContext.current.openRun
     val settings by app.settings.settings.collectAsState(initial = null)
     var treadmill by remember { mutableStateOf<Boolean?>(null) }
-    val onTreadmill = treadmill ?: settings?.treadmill ?: false
+    val onTreadmill = treadmill ?: settings?.treadmill ?: true
     val shown = full.let { if (skipWarmup) it.withoutWarmup() else it }.let { if (skipCooldown) it.withoutCooldown() else it }
     val scroll = rememberScrollState()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -122,18 +122,46 @@ fun SessionSheet(program: Program, index: Int, onDismiss: () -> Unit, onStart: (
                     ),
                 )
             }
-            Column(Modifier.padding(horizontal = 20.dp).padding(top = 6.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.where_run), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                PillTabs(
-                    listOf(false, true), onTreadmill,
-                    label = { t -> stringResource(if (t) R.string.where_treadmill else R.string.where_outside) },
-                    onSelect = { treadmill = it },
-                )
-                GoButton(stringResource(R.string.lets_go), onClick = {
-                    onStart(org.openrun.app.run.StartChoice(skipWarmup, skipCooldown, treadmill = onTreadmill))
-                }, modifier = Modifier.padding(top = 4.dp))
+            StartFooter(onTreadmill, onTreadmillChange = { treadmill = it }) {
+                onStart(org.openrun.app.run.StartChoice(skipWarmup, skipCooldown, treadmill = onTreadmill))
             }
         }
+    }
+}
+
+/**
+ * The bottom of a preview, always in sight: where this session is run, then "C'est parti". Choosing "Dehors" asks
+ * Android for the position the first time (D32); on a no, the session stays on the treadmill and says why.
+ */
+@Composable
+internal fun StartFooter(onTreadmill: Boolean, onTreadmillChange: (Boolean) -> Unit, onGo: () -> Unit) {
+    val gps = org.openrun.app.ui.components.rememberGpsSwitch()
+    Column(Modifier.padding(horizontal = 20.dp).padding(top = 6.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.where_run), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        PillTabs(
+            listOf(false, true), onTreadmill,
+            label = { t -> stringResource(if (t) R.string.where_treadmill else R.string.where_outside) },
+            onSelect = { t -> if (t) onTreadmillChange(true) else gps.turnOn { onTreadmillChange(false) } },
+        )
+        if (onTreadmill && gps.refused) org.openrun.app.ui.components.GpsRefusedNote()
+        GoButton(stringResource(R.string.lets_go), onClick = onGo, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+/** A free run has no plan to show: only where it is run, then "C'est parti" (D32). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FreeRunSheet(onDismiss: () -> Unit, onStart: (org.openrun.app.run.StartChoice) -> Unit) {
+    val app = androidx.compose.ui.platform.LocalContext.current.openRun
+    val settings by app.settings.settings.collectAsState(initial = null)
+    var treadmill by remember { mutableStateOf<Boolean?>(null) }
+    val onTreadmill = treadmill ?: settings?.treadmill ?: true
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            BrandTitle(stringResource(R.string.free_run))
+            Text(stringResource(R.string.free_run_sub), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        StartFooter(onTreadmill, onTreadmillChange = { treadmill = it }) { onStart(org.openrun.app.run.StartChoice(treadmill = onTreadmill)) }
     }
 }
 

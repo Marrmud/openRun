@@ -74,6 +74,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     // what a session reads once at its start (GPS or not, the audio focus) waits for the session to end
     val running = org.openrun.app.run.RunSession.state.collectAsState().value != null
+    val gps = org.openrun.app.ui.components.rememberGpsSwitch()
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(start = 6.dp, end = 18.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
@@ -129,7 +130,11 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
             SetGroup {
             SwitchRow(R.string.keep_screen_on, R.string.keep_screen_on_sub, s.keepScreenOn) { v -> vm.update { it.copy(keepScreenOn = v) } }
             SwitchRow(R.string.lock_at_start, R.string.lock_at_start_sub, s.lockAtStart) { v -> vm.update { it.copy(lockAtStart = v) } }
-            SwitchRow(R.string.treadmill, if (running) R.string.after_run else R.string.treadmill_sub, s.treadmill, enabled = !running) { v -> vm.update { it.copy(treadmill = v) } }
+            // GPS on by default, shown the way round people think of it; turning it on asks for the position (D32)
+            SwitchRow(R.string.gps_default, if (running) R.string.after_run else R.string.gps_default_sub, !s.treadmill, enabled = !running) { on ->
+                if (on) gps.turnOn { vm.update { it.copy(treadmill = false) } } else vm.update { it.copy(treadmill = true) }
+            }
+            if (s.treadmill && gps.refused) org.openrun.app.ui.components.GpsRefusedNote()
             SwitchRow(R.string.auto_pause, R.string.auto_pause_sub, s.autoPause) { v -> vm.update { it.copy(autoPause = v) } }
             StyleRow(s.defaultStyle) { st -> vm.update { it.copy(defaultStyle = st) } }
             StepperRow(R.string.weekly_goal, stringResource(R.string.goal_value, s.weeklyGoal), { vm.update { it.copy(weeklyGoal = it.weeklyGoal - 1) } }, { vm.update { it.copy(weeklyGoal = it.weeklyGoal + 1) } })

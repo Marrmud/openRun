@@ -97,7 +97,7 @@ Le périmètre précis du MVP, qui fait foi, est dans [MVP.md](MVP.md). « MVP m
 
 | Fonction | Palier |
 |---|---|
-| Suivi GPS **optionnel, désactivé par défaut**: la position n'est demandée qu'en l'activant (remplace le « mode tapis ») | v1 (juste après les premiers retours terrain) |
+| Suivi GPS **optionnel, désactivé par défaut**: la position n'est demandée qu'en l'activant (remplace le « mode tapis ») | Fait (D49) |
 | Écran d'introduction après « Où en es-tu ? »: explique et propose, avec un interrupteur par fonction (GPS, Health Connect, rappels), la boîte système n'apparaissant qu'à l'activation | v1 |
 | État de la batterie dans Réglages (« Sans restriction » ou « À corriger ») + bouton vers le réglage Android + guide au premier usage du GPS | v1 |
 | Rappels de séance (notifications), proposés à l'introduction et demandés à l'activation, avec le calendrier | v1 |
@@ -138,7 +138,8 @@ Le périmètre précis du MVP, qui fait foi, est dans [MVP.md](MVP.md). « MVP m
 
 | Sujet | Idée retenue | Quand |
 |---|---|---|
-| **GPS optionnel, suite de D48** | Le choix Dehors / Tapis est dans l'aperçu (fait). Reste: GPS désactivé par défaut au premier lancement, autorisation de position demandée au premier « Dehors », choix aussi pour la course libre | Avec D32 à D35 |
+| **Écran d'introduction (D33)** | Présenter GPS, Health Connect et rappels avec un interrupteur chacun, après « Où en es-tu ? » | Refonte après la montre et la v1 |
+| **Batterie (D35)** | État « Sans restriction / À corriger » dans Réglages et guide au premier GPS. Peu utile sur Pixel; à faire si des utilisateurs d'autres marques perdent des séances | Quand le besoin apparaît |
 | **Doublon Health Connect avec la montre** | Vérifié le 2026-11-26: openRun écrit bien (titre, tracé); la Pixel Watch écrit aussi sa course détectée. Une seule séance par sortie quand on fera l'appli montre | Phase montre |
 | **Raccourcir une séance depuis l'historique** | Dans le détail, couper la fin d'une séance enregistrée trop longue (temps, distance, tracé) | v1 |
 | **Export / import des données** | Sauvegarde complète en JSON et tracés en GPX, par le sélecteur de fichiers d'Android (Drive, dossier… au choix de l'utilisateur). Pas de synchro automatique avec un compte (D3, D9) | v1 |

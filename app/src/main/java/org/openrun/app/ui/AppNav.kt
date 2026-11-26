@@ -216,7 +216,7 @@ fun AppNav() {
                                 onStart = ::startRun,
                                 onOtherSession = { nav.navigate(Routes.program(it)) },
                                 onChooseStart = { nav.navigate(Routes.start(false)) },
-                                onFreeRun = { startRun(null, 0, org.openrun.app.run.StartChoice()) },
+                                onFreeRun = { c -> startRun(null, 0, c) },
                                 onSettings = { nav.navigate(Routes.SETTINGS) },
                                 highlight = highlight(Routes.HOME),
                             )

@@ -59,9 +59,9 @@ class SettingsStoreTest {
         val custom = AppSettings(
             voice = false, voiceVolume = 0.3f, countdown = false, encouragements = true, timeReminder = true,
             beeps = false, vibratePhone = false, vibrateWatch = false, musicMode = MusicMode.DUCK,
-            keepScreenOn = false, treadmill = true, autoPause = false, defaultStyle = ScreenStyle.TIMELINE,
+            keepScreenOn = false, treadmill = false, autoPause = false, defaultStyle = ScreenStyle.TIMELINE,
             weightKg = 64.0, theme = ThemeMode.SYSTEM, activeProgramId = "c25k", weeklyGoal = 4, onboarded = true,
-            healthConnect = true,
+            healthConnect = true, notificationsAsked = true,
         )
         store.update { custom }
         assertEquals(custom, store.settings.first())
@@ -85,5 +85,11 @@ class SettingsStoreTest {
     @Test fun anUnknownStoredNameFallsBackToTheDefault() = runBlocking {
         dataStore.edit { it[stringPreferencesKey("music_mode")] = "SOMETHING_FROM_THE_FUTURE" }
         assertEquals(MusicMode.OVERLAY, store.settings.first().musicMode)
+    }
+
+    @Test fun anOlderInstallThatNeverTouchedTheGpsKeepsIt() = runBlocking {
+        // written by 0.1.x: onboarded, and no "treadmill" key since the setting was never changed (D32)
+        dataStore.edit { it[androidx.datastore.preferences.core.booleanPreferencesKey("onboarded")] = true }
+        assertFalse(store.settings.first().treadmill)
     }
 }

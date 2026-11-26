@@ -24,7 +24,11 @@ data class AppSettings(
     val keepScreenOn: Boolean = true,
     /** The run screen starts locked, for a phone that goes straight into the pocket. */
     val lockAtStart: Boolean = false,
-    val treadmill: Boolean = false,
+    /**
+     * Sessions without the GPS by default (D32): a session by the clock, like the guided programs, needs no position.
+     * The runner turns the GPS on for one session in its preview, or by default here; the position is asked for then.
+     */
+    val treadmill: Boolean = true,
     val autoPause: Boolean = true,
     val defaultStyle: ScreenStyle = ScreenStyle.FOCUS,
     val weightKg: Double = 70.0,
@@ -34,6 +38,8 @@ data class AppSettings(
     val onboarded: Boolean = false,
     /** The user chose to write each session to Health Connect (and the permissions were granted). */
     val healthConnect: Boolean = false,
+    /** The notification permission was asked once, at the first session; it is never asked again (D34). */
+    val notificationsAsked: Boolean = false,
 ) {
     /** The "with your music" setting only means something when something is played over it. */
     val playsSound: Boolean get() = voice || beeps
@@ -43,6 +49,14 @@ data class AppSettings(
      * alone: this is the rule that keeps a video playing (the bug that sent us away from other apps).
      */
     val requestsAudioFocus: Boolean get() = playsSound && musicMode != MusicMode.OVERLAY
+
+    companion object {
+        /**
+         * The GPS setting of someone who never touched it. Before D32 the GPS was on by default: an install that already
+         * went through "Où en es-tu ?" keeps it; only a first launch starts without it.
+         */
+        fun treadmillWhenUnset(onboarded: Boolean): Boolean = !onboarded
+    }
 
     fun sanitized(): AppSettings = copy(
         voiceVolume = voiceVolume.coerceIn(0f, 1f),

@@ -84,7 +84,7 @@ fun HomeScreen(
     onStart: (programId: String, index: Int, choice: org.openrun.app.run.StartChoice) -> Unit,
     onOtherSession: (programId: String) -> Unit,
     onChooseStart: () -> Unit,
-    onFreeRun: () -> Unit,
+    onFreeRun: (org.openrun.app.run.StartChoice) -> Unit,
     onSettings: () -> Unit,
     active: org.openrun.app.run.RunUiState? = null,
     onResume: () -> Unit = {},
@@ -100,6 +100,9 @@ fun HomeScreen(
     if (state == null) { Box(Modifier.fillMaxSize()); return }
     var preview by remember { mutableStateOf<Int?>(null) }
     var stopping by remember { mutableStateOf(false) }
+    // the free run asks only where it is run (outside with the GPS, or on a treadmill) before it starts
+    var freeOpen by remember { mutableStateOf(false) }
+    if (freeOpen) org.openrun.app.ui.program.FreeRunSheet(onDismiss = { freeOpen = false }, onStart = { c -> freeOpen = false; onFreeRun(c) })
     if (stopping && active != null) {
         // the same sheet as on the run screen; "Continuer à courir" goes back to the run
         org.openrun.app.ui.run.FinishSheet(
@@ -186,7 +189,7 @@ fun HomeScreen(
 
         // free run: not in the mockup, kept as a clear green outline so it reads apart from the green card
         if (active == null) OutlinedButton(
-            onClick = onFreeRun, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(26.dp),
+            onClick = { freeOpen = true }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(26.dp),
             border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
             colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest, contentColor = MaterialTheme.colorScheme.primary),
         ) {

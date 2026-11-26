@@ -188,7 +188,12 @@
 
     <!-- permissions -->
     <string name="perm_title">Pour compter ta distance</string>
-    <string name="perm_body">openRun a besoin de ta position pendant la séance pour mesurer la distance et l\'allure, et d\'afficher une notification pour continuer écran verrouillé. Rien ne quitte ton téléphone.</string>
+    <string name="perm_body">Tu as choisi le GPS : openRun a besoin de ta position pendant la séance pour mesurer la distance et l\'allure. Rien ne quitte ton téléphone.</string>
+    <string name="gps_refused">Sans l\'accès à ta position, la séance se fait sans GPS. Tu peux l\'autoriser dans les réglages d\'Android.</string>
+    <string name="open_app_settings">Ouvrir les réglages</string>
+    <string name="free_run_sub">Chrono, distance et allure, sans programme.</string>
+    <string name="gps_default">Suivi GPS par défaut</string>
+    <string name="gps_default_sub">Distance, allure et tracé. Sinon, séance au temps (tapis, intérieur). Modifiable pour chaque séance</string>
     <string name="allow">Autoriser</string>
     <string name="run_without_gps">Courir sans GPS</string>
     <string name="perm_privacy">Ta position reste sur ton téléphone</string>
@@ -253,8 +258,6 @@
     <string name="keep_screen_on_sub">Pendant la course seulement</string>
     <string name="lock_at_start">Verrouiller l\'écran au départ</string>
     <string name="lock_at_start_sub">L\'écran de course démarre verrouillé ; glisse pour l\'ouvrir</string>
-    <string name="treadmill">Mode tapis par défaut</string>
-    <string name="treadmill_sub">Sans GPS. Modifiable pour chaque séance dans son aperçu</string>
     <string name="auto_pause">Auto-pause</string>
     <string name="auto_pause_sub">Course libre avec GPS : le chrono s\'arrête quand tu t\'arrêtes et repart avec toi</string>
     <string name="default_style">Style d\'écran par défaut</string>

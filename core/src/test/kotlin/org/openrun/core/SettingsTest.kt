@@ -55,4 +55,14 @@ class SettingsTest {
         assertEquals(1f, AppSettings(beepVolume = 2f).sanitized().beepVolume, 0f)
         assertEquals(0f, AppSettings(beepVolume = -1f).sanitized().beepVolume, 0f)
     }
+
+    @Test fun aFirstLaunchRunsWithoutTheGps() {
+        assertTrue(AppSettings().treadmill)
+        assertTrue(AppSettings.treadmillWhenUnset(onboarded = false))
+    }
+
+    @Test fun anOlderInstallKeepsTheGpsItHad() {
+        // before D32 the GPS was on by default: someone already past "Où en es-tu ?" and who never changed it keeps it
+        assertFalse(AppSettings.treadmillWhenUnset(onboarded = true))
+    }
 }
