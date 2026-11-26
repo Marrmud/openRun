@@ -35,6 +35,7 @@ import org.openrun.core.AppSettings
 import org.openrun.core.Calories
 import org.openrun.core.Cues
 import org.openrun.core.PhaseKind
+import org.openrun.core.Overrun
 import org.openrun.core.Programs
 import org.openrun.core.RunState
 import org.openrun.core.Step
@@ -59,6 +60,8 @@ class RunService : Service(), LocationListener {
         const val ACTION_RESTART = "org.openrun.app.RESTART"
         const val ACTION_TO_START = "org.openrun.app.TO_START"
         const val ACTION_SAVE = "org.openrun.app.SAVE"
+        /** Save the session as it was when its plan ended, for one left running long after (D44). */
+        const val ACTION_SAVE_AT_END = "org.openrun.app.SAVE_AT_END"
         const val ACTION_DISCARD = "org.openrun.app.DISCARD"
         const val ACTION_GO_TO = "org.openrun.app.GO_TO"
         const val ACTION_UNDO_GO_TO = "org.openrun.app.UNDO_GO_TO"
@@ -67,8 +70,14 @@ class RunService : Service(), LocationListener {
         const val EXTRA_INDEX = "index"
         const val EXTRA_SKIP_WARMUP = "skipWarmup"
         const val EXTRA_SKIP_COOLDOWN = "skipCooldown"
-        private const val CHANNEL = "run"
+        // "run" was created silent (importance low) in 0.1.0 and Android never lets an app raise a channel's importance:
+        // the session notification lives on a new channel, seen in the status bar but quiet (the session has its beeps)
+        private const val OLD_CHANNEL = "run"
+        private const val CHANNEL = "run_session"
+        /** "Tu cours toujours ?": a heads-up with a buzz, for a session left running long after its plan ended. */
+        private const val ALERT_CHANNEL = "run_alert"
         private const val NOTIFICATION_ID = 1
+        private const val ALERT_ID = 2
         private const val AUTO_PAUSE_BELOW_MPS = 0.7f
         private const val AUTO_RESUME_ABOVE_MPS = 1.2f
         private const val AUTO_PAUSE_AFTER_MS = 6_000L
@@ -113,6 +122,11 @@ class RunService : Service(), LocationListener {
     private var phaseDistM = DoubleArray(1)
     private var lastPhaseForDistance = 0
 
+    // the end of the plan (D44): when it came, and the session as it was then, to save it cut there if it was forgotten
+    private var endedAt: Long? = null
+    private var atEnd: SessionInput? = null
+    private var lastSinceEnd: Long? = null
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -137,6 +151,7 @@ class RunService : Service(), LocationListener {
             // back exactly where the session was before the jump, time in the phase included
             ACTION_UNDO_GO_TO -> if (running) beforeJump?.let { back -> beforeJump = null; move { Step(back, listOf(back.phaseIndex)) } }
             ACTION_SAVE -> if (running) finish(save = true)
+            ACTION_SAVE_AT_END -> if (running) finish(save = true, cutAtEnd = true)
             ACTION_DISCARD -> if (running) finish(save = false)
         }
         return START_NOT_STICKY
@@ -177,6 +192,7 @@ class RunService : Service(), LocationListener {
         activeMs = 0; paused = false; autoPaused = false
         startedWallMs = System.currentTimeMillis()
         acc.reset(); points.clear(); altitudes.clear()
+        endedAt = null; atEnd = null; lastSinceEnd = null
         RunSession.savedRunId.value = null
 
         wake = (getSystemService(POWER_SERVICE) as PowerManager)
@@ -205,6 +221,7 @@ class RunService : Service(), LocationListener {
         audio?.release(); audio = null
         wake?.let { if (it.isHeld) it.release() }; wake = null
         RunSession.state.value = null
+        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(ALERT_ID)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -239,6 +256,7 @@ class RunService : Service(), LocationListener {
                 step.entered.forEach { announcePhase(it) }
                 if (runState.finished) {
                     announceEnd()
+                    markEnd()
                 } else if (step.entered.isEmpty() && settings.countdown) {
                     Cues.countdownCrossed(prevLeft, WorkoutRunner.leftMs(w, runState)).forEach { audio?.countdown(it, settings) }
                 }
@@ -249,6 +267,10 @@ class RunService : Service(), LocationListener {
                 if (settings.timeReminder) Cues.reminderCrossed(prevElapsed, activeMs)?.let { audio?.say(getString(R.string.reminder_minutes, it), settings) }
             }
         }
+        // counted even in pause: what matters is how long ago the plan ended
+        val sinceEnd = Overrun.sinceEnd(endedAt, now)
+        if (Overrun.nudgeCrossed(lastSinceEnd, sinceEnd)) nudge(sinceEnd!!)
+        lastSinceEnd = sinceEnd
         publish()
         if (now - lastNotificationAt >= 1000) { lastNotificationAt = now; updateNotification() }
         if (now - lastCheckpointAt >= 15_000) { lastCheckpointAt = now; writeCheckpoint() }
@@ -292,8 +314,33 @@ class RunService : Service(), LocationListener {
         val step = change(w)
         runState = step.state
         step.entered.forEach { announcePhase(it) }
-        if (runState.finished) announceEnd()
+        if (runState.finished) { if (endedAt == null) announceEnd(); markEnd() } else { endedAt = null; atEnd = null; lastSinceEnd = null }
         publish()
+    }
+
+    /** The plan just ended: remember when, and the session as it is now (kept if a later move goes back into the plan). */
+    private fun markEnd() {
+        if (endedAt != null) return
+        endedAt = SystemClock.elapsedRealtime()
+        atEnd = currentInput(copy = true)
+    }
+
+    /** "Tu cours toujours ?": a buzz and a heads-up notification that opens the app, where saving offers to cut. */
+    private fun nudge(sinceEndMs: Long) {
+        audio?.buzzEnd(settings)
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = Notification.Builder(this, ALERT_CHANNEL)
+            .setContentTitle(getString(R.string.nudge_title))
+            .setContentText(getString(R.string.nudge_text, durationText(sinceEndMs)))
+            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setAutoCancel(true).setContentIntent(open)
+            .build()
+        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(ALERT_ID, n)
+    }
+
+    private fun durationText(ms: Long): String {
+        val m = ms / 60_000
+        return if (m >= 60) getString(R.string.duration_hm, m / 60, m % 60) else getString(R.string.duration_m, m.toInt())
     }
 
     // ---------- GPS ----------
@@ -378,13 +425,14 @@ class RunService : Service(), LocationListener {
             workoutFinished = w != null && runState.finished,
             gpsOn = gpsOn, gpsAccuracyM = lastAccuracy,
             treadmill = settings.treadmill || !gpsOn,
+            sinceEndMs = Overrun.sinceEnd(endedAt, SystemClock.elapsedRealtime()),
         )
     }
 
     // ---------- saving ----------
 
-    private fun finish(save: Boolean) {
-        val bundle = SessionSaver.bundle(currentInput(copy = false))
+    private fun finish(save: Boolean, cutAtEnd: Boolean = false) {
+        val bundle = SessionSaver.bundle(atEnd.takeIf { cutAtEnd } ?: currentInput(copy = false))
         // stop counting first, so nothing moves while the database is written
         running = false
         ticker?.cancel()
@@ -402,7 +450,11 @@ class RunService : Service(), LocationListener {
 
     private fun goForeground(title: String, text: String) {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.notif_channel), NotificationManager.IMPORTANCE_LOW))
+        nm.deleteNotificationChannel(OLD_CHANNEL)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.notif_channel), NotificationManager.IMPORTANCE_DEFAULT).apply {
+            setSound(null, null); enableVibration(false)
+        })
+        nm.createNotificationChannel(NotificationChannel(ALERT_CHANNEL, getString(R.string.notif_alert_channel), NotificationManager.IMPORTANCE_HIGH))
         val type = if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED)
             ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
         startForeground(NOTIFICATION_ID, notification(title, text), type)
@@ -431,6 +483,9 @@ class RunService : Service(), LocationListener {
         } ?: getString(R.string.free_run)
         val time = if (s.workout != null) s.leftMs / 1000 else s.elapsedMs / 1000
         val text = "%s · %d:%02d".format(name, time / 60, time % 60) + if (paused) " · " + getString(R.string.paused) else ""
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID, notification(getString(R.string.app_name), text))
+        // once the plan is over, the notification says so and how to stop (D44)
+        val (title, body) = if (s.workoutFinished) getString(R.string.notif_done_title) to getString(R.string.notif_done_text)
+            else getString(R.string.app_name) to text
+        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID, notification(title, body))
     }
 }

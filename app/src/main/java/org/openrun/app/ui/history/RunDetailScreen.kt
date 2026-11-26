@@ -158,12 +158,21 @@ private fun PhaseLine(kind: PhaseKind, number: Int?, p: PhaseResultEntity) {
         PhaseKind.WALK -> stringResource(R.string.phase_walk) + " $number"
         PhaseKind.RUN -> stringResource(R.string.phase_run) + " $number"
     }
+    // two lines, so that "Retour au calme" never breaks in the middle of a word with large text:
+    // the name and the time, then the distance and the pace when there is some (a few meters are GPS noise)
+    val moved = p.distanceM >= 10
     Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         PhaseBadge(kind, size = 24.dp)
-        Text(name, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.4f).padding(start = 8.dp))
-        Text(clock(p.seconds * 1000L), modifier = Modifier.weight(1f))
-        Text(if (p.distanceM > 0) "${kmText(p.distanceM)} km" else "–", modifier = Modifier.weight(1.1f))
-        Text(paceText(Track.paceSecPerKm(p.distanceM, p.seconds.toDouble())), modifier = Modifier.weight(0.9f))
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(clock(p.seconds * 1000L), fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
+            }
+            if (moved) Text(
+                "${kmText(p.distanceM)} km · ${paceText(Track.paceSecPerKm(p.distanceM, p.seconds.toDouble()))} /km",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+            )
+        }
     }
 }
 

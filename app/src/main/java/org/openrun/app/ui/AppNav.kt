@@ -35,6 +35,9 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NamedNavArgument
+import androidx.compose.foundation.background
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
@@ -71,8 +74,14 @@ private object Routes {
         "run?programId=${programId ?: ""}&index=$index&skipWarmup=$sw&skipCooldown=$sc"
 }
 
-private val ScreenIn = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
-private val ScreenOut = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160))
+// Going forward, the new screen slides in a little from the right while it fades in; going back (button or gesture),
+// the screen slides out to the right while it fades, like the Health app. Short, and never a shrinking card.
+private const val SLIDE_MS = 240
+private fun <T> slideSpec() = androidx.compose.animation.core.tween<T>(SLIDE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+private val ScreenIn = androidx.compose.animation.slideInHorizontally(slideSpec()) { it / 5 } + androidx.compose.animation.fadeIn(slideSpec())
+private val ScreenOut = androidx.compose.animation.slideOutHorizontally(slideSpec()) { -it / 12 } + androidx.compose.animation.fadeOut(slideSpec())
+private val ScreenBackIn = androidx.compose.animation.slideInHorizontally(slideSpec()) { -it / 12 } + androidx.compose.animation.fadeIn(slideSpec())
+private val ScreenBackOut = androidx.compose.animation.slideOutHorizontally(slideSpec()) { it / 5 } + androidx.compose.animation.fadeOut(slideSpec())
 
 private data class Tab(val route: String, val label: Int, val icon: ImageVector)
 
@@ -118,6 +127,24 @@ fun AppNav() {
         text = { Text(stringResource(R.string.busy_body)) },
         confirmButton = { androidx.compose.material3.TextButton(onClick = { busy = false; resumeRun() }) { Text(stringResource(R.string.busy_resume)) } },
         dismissButton = { androidx.compose.material3.TextButton(onClick = { busy = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+    // a session left running long after its plan (D44): saving it first asks whether to cut it at the end of the plan;
+    // the question also comes by itself when the app is opened, or when the grace runs out while it is on screen
+    var forgottenOpen by remember { androidx.compose.runtime.mutableStateOf(false) }
+    val forgotten = org.openrun.core.Overrun.forgotten(live?.sinceEndMs)
+    androidx.lifecycle.compose.LifecycleStartEffect(Unit) {
+        if (org.openrun.core.Overrun.forgotten(org.openrun.app.run.RunSession.state.value?.sinceEndMs)) forgottenOpen = true
+        onStopOrDispose { }
+    }
+    androidx.compose.runtime.LaunchedEffect(forgotten) { if (forgotten) forgottenOpen = true }
+    fun requestSave() { if (forgotten) forgottenOpen = true else org.openrun.app.run.RunControl.save(app) }
+    val since = live?.sinceEndMs
+    if (forgottenOpen && forgotten && since != null) org.openrun.app.ui.run.ForgottenDialog(
+        since,
+        onCut = { forgottenOpen = false; org.openrun.app.run.RunControl.saveAtEnd(app) },
+        onKeepAll = { forgottenOpen = false; org.openrun.app.run.RunControl.save(app) },
+        onDiscard = { forgottenOpen = false; org.openrun.app.run.RunControl.discard(app) },
+        onContinue = { forgottenOpen = false },
     )
     // a session saved away from the run screen (from the card of the home screen) still opens its summary
     val savedAway by org.openrun.app.run.RunSession.savedRunId.collectAsState()
@@ -166,9 +193,10 @@ fun AppNav() {
         // a short, quick cross-fade between screens (the default one is slow)
         NavHost(
             nav, startDestination = if (ready) Routes.HOME else Routes.START, modifier = Modifier.padding(padding),
-            enterTransition = { ScreenIn }, exitTransition = { ScreenOut }, popEnterTransition = { ScreenIn }, popExitTransition = { ScreenOut },
+            enterTransition = { ScreenIn }, exitTransition = { ScreenOut }, popEnterTransition = { ScreenBackIn }, popExitTransition = { ScreenBackOut },
+            predictivePopEnterTransition = { ScreenBackIn }, predictivePopExitTransition = { ScreenBackOut },
         ) {
-            composable(Routes.HOME) {
+            screen(Routes.HOME) {
                 HorizontalPager(tabsPager, Modifier.fillMaxSize().graphicsLayer { alpha = tabsFade.value }, verticalAlignment = Alignment.Top) { page ->
                     when (tabs[page].route) {
                         Routes.HOME -> {
@@ -179,7 +207,7 @@ fun AppNav() {
                             HomeScreen(
                                 active = active,
                                 onResume = ::resumeRun,
-                                onSaveActive = { org.openrun.app.run.RunControl.save(app) },
+                                onSaveActive = ::requestSave,
                                 onDiscardActive = { org.openrun.app.run.RunControl.discard(app) },
                                 interrupted = interrupted,
                                 onSaveInterrupted = { vm.saveInterrupted { id -> nav.navigate(Routes.summary(id)) } },
@@ -207,10 +235,10 @@ fun AppNav() {
                     }
                 }
             }
-            composable(Routes.DETAIL, arguments = listOf(navArgument("runId") { type = NavType.LongType })) { entry ->
+            screen(Routes.DETAIL, arguments = listOf(navArgument("runId") { type = NavType.LongType })) { entry ->
                 RunDetailScreen(entry.arguments?.getLong("runId") ?: 0L, onBack = { nav.popBackStack() })
             }
-            composable(
+            screen(
                 Routes.START,
                 // Opened with no argument on a first launch; every other way in passes first=false.
                 arguments = listOf(navArgument("first") { type = NavType.BoolType; defaultValue = true }),
@@ -228,16 +256,16 @@ fun AppNav() {
                     },
                 )
             }
-            composable(Routes.PROGRAM, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
+            screen(Routes.PROGRAM, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
                 val id = entry.arguments?.getString("id") ?: Programs.C25K
                 val vm: ProgramViewModel = viewModel(key = id, factory = factory(app) { ProgramViewModel(it, id) })
                 ProgramScreen(vm, onBack = { nav.popBackStack() }, onStart = ::startRun)
             }
-            composable(Routes.SETTINGS) {
+            screen(Routes.SETTINGS) {
                 val vm: SettingsViewModel = viewModel(factory = factory(app) { SettingsViewModel(it) })
                 SettingsScreen(vm, onBack = { nav.popBackStack() })
             }
-            composable(
+            screen(
                 Routes.RUN,
                 arguments = listOf(
                     navArgument("programId") { type = NavType.StringType; defaultValue = "" },
@@ -248,6 +276,7 @@ fun AppNav() {
             ) { entry ->
                 val a = entry.arguments
                 RunRoute(
+                    onSaveRequest = ::requestSave,
                     programId = a?.getString("programId")?.takeIf { it.isNotEmpty() },
                     index = a?.getInt("index") ?: 0,
                     skipWarmup = a?.getBoolean("skipWarmup") ?: false,
@@ -256,9 +285,23 @@ fun AppNav() {
                     onClose = { nav.popBackStack(Routes.HOME, inclusive = false) },
                 )
             }
-            composable(Routes.SUMMARY, arguments = listOf(navArgument("runId") { type = NavType.LongType })) { entry ->
+            screen(Routes.SUMMARY, arguments = listOf(navArgument("runId") { type = NavType.LongType })) { entry ->
                 SummaryScreen(entry.arguments?.getLong("runId") ?: 0L, onDone = { nav.popBackStack(Routes.HOME, inclusive = false) })
             }
         }
     }
+}
+
+/**
+ * A destination with a background of its own: during the slide, the screen behind must not show through
+ * the gaps of this one. The run screen takes the color of its phase instead.
+ */
+private fun NavGraphBuilder.screen(
+    route: String,
+    arguments: List<NamedNavArgument> = emptyList(),
+    content: @Composable (NavBackStackEntry) -> Unit,
+) = composable(route, arguments) { entry ->
+    val color = if (route.startsWith("run")) org.openrun.app.ui.run.runScreenColor(org.openrun.app.run.RunSession.state.collectAsState().value)
+        else androidx.compose.material3.MaterialTheme.colorScheme.background
+    Box(Modifier.fillMaxSize().background(color)) { content(entry) }
 }

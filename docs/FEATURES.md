@@ -125,7 +125,23 @@ Le périmètre précis du MVP, qui fait foi, est dans [MVP.md](MVP.md). « MVP m
 | Mode tapis et mode musique figés pendant une séance (D43) | Fait |
 | Accueil: « Arrêter la séance » sous « Reprendre », même feuille qu'en course (D43) | Fait |
 | **À revoir**: l'aperçu du bloc qui se répète avec « 2 × » (D42) n'est pas assez clair | À faire (refonte v2) |
-| **À revoir**: l'animation du retour en arrière (transition entre écrans) n'est pas belle | À faire (refonte v2) |
+| Animation du retour en arrière: glissement court avec fondu, au geste aussi (D46) | Fait |
+| Tours de l'historique sur deux lignes (le nom ne se coupe plus) | Fait |
+| Notification de séance visible (plus « silencieuse ») (D46) | Fait |
+| Accueil: chrono en grand, « En cours / En pause / Plan terminé », « Retour à la séance » (D46) | Fait |
+| Séance oubliée: notification « Séance terminée », relance à 10 min puis toutes les 30 min, « Couper à la fin / Tout garder / Supprimer » (D44) | Fait |
+| « Démarrer » ouvre l'aperçu, « C'est parti » lance; dans un programme, toucher un jour montre la séance avant toute question (D45) | Fait |
+
+## À faire plus tard (notés le 2026-11-17)
+
+| Sujet | Idée retenue | Quand |
+|---|---|---|
+| **Choisir GPS ou tapis dans l'aperçu** | « Dehors (GPS) / Tapis » choisi avant le départ, figé pendant la séance, et un petit « GPS activé » visible en course pour voir l'oubli. Pas de bascule en pleine course (tracé à trous, distance fausse). Rejoint D32 (GPS optionnel). Design à poser ensemble | Avec D32 à D35 |
+| **Vérifier Health Connect sans la montre** | Une sortie avec openRun seul: la séance doit apparaître une fois, source « openRun ». Puis régler le doublon avec la Pixel Watch | Prochaine sortie |
+| **Raccourcir une séance depuis l'historique** | Dans le détail, couper la fin d'une séance enregistrée trop longue (temps, distance, tracé) | v1 |
+| **Export / import des données** | Sauvegarde complète en JSON et tracés en GPX, par le sélecteur de fichiers d'Android (Drive, dossier… au choix de l'utilisateur). Pas de synchro automatique avec un compte (D3, D9) | v1 |
+| **Conseils plus concrets** | Les conseils de semaine sont trop génériques (« 2 pas inspi, 2 pas expi »): à retravailler avec la page Guide | v1 |
+| **Aperçu « 2 × »** | Le bloc qui se répète n'est pas encore assez clair (D42) | Refonte v2 |
 
 ## Paramètres
 

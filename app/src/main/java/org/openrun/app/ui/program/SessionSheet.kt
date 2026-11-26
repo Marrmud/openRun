@@ -83,7 +83,7 @@ fun SessionSheet(program: Program, index: Int, onDismiss: () -> Unit, onStart: (
                 Switch(checked = skipCooldown, onCheckedChange = { skipCooldown = it })
             }
 
-            GoButton(stringResource(R.string.begin), onClick = { onStart(skipWarmup, skipCooldown) })
+            GoButton(stringResource(R.string.lets_go), onClick = { onStart(skipWarmup, skipCooldown) })
         }
     }
 }

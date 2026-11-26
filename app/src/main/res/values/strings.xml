@@ -101,10 +101,15 @@
     <string name="skip_cooldown">Ignorer le retour au calme</string>
     <string name="duration_s">%d s</string>
     <string name="duration_m">%d min</string>
+    <string name="duration_hm">%1$d h %2$02d</string>
     <string name="duration_ms">%1$d min %2$02d s</string>
 
     <string name="session_running">Séance en cours</string>
     <string name="stop_session">Arrêter la séance</string>
+    <string name="back_to_run">Retour à la séance</string>
+    <string name="live_running">En cours</string>
+    <string name="live_paused">En pause</string>
+    <string name="live_done">Plan terminé</string>
     <string name="busy_title">Une séance est déjà en cours</string>
     <string name="busy_body">Termine-la avant d\'en commencer une autre.</string>
     <string name="busy_resume">Reprendre la séance</string>
@@ -166,6 +171,16 @@
     <string name="encourage_last_run">Dernière course, tu y es presque.</string>
     <string name="reminder_minutes">%d minutes</string>
     <string name="notif_channel">Séance en cours</string>
+    <string name="notif_alert_channel">Séance oubliée</string>
+    <string name="notif_done_title">Séance terminée</string>
+    <string name="notif_done_text">Appuie pour l\'enregistrer</string>
+    <string name="nudge_title">Tu cours toujours ?</string>
+    <string name="nudge_text">Ta séance est finie depuis %s. Appuie pour l\'enregistrer.</string>
+    <string name="forgotten_title">Séance finie il y a %s</string>
+    <string name="forgotten_body">Tu as sûrement oublié de l\'arrêter. On garde la séance jusqu\'à la fin du plan ?</string>
+    <string name="forgotten_cut">Couper à la fin</string>
+    <string name="forgotten_keep_all">Tout garder</string>
+    <string name="forgotten_continue">Je cours encore</string>
 
     <!-- permissions -->
     <string name="perm_title">Pour compter ta distance</string>

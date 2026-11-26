@@ -33,6 +33,7 @@ data class RunUiState(
     val gpsOn: Boolean,
     val gpsAccuracyM: Float?,
     val treadmill: Boolean,
+    val sinceEndMs: Long? = null,       // how long ago the plan ended; null while it goes on or for a free run (D44)
 )
 
 /** The one live session of the process, written by [RunService], read by the screens. */
@@ -68,6 +69,7 @@ object RunControl {
     fun goTo(context: Context, phase: Int) = send(context, RunService.ACTION_GO_TO) { putExtra(RunService.EXTRA_PHASE, phase) }
     fun undoGoTo(context: Context) = send(context, RunService.ACTION_UNDO_GO_TO)
     fun save(context: Context) = send(context, RunService.ACTION_SAVE)
+    fun saveAtEnd(context: Context) = send(context, RunService.ACTION_SAVE_AT_END)
     fun discard(context: Context) = send(context, RunService.ACTION_DISCARD)
 }
 

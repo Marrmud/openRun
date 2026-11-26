@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.Flag
@@ -179,7 +180,7 @@ fun HomeScreen(
             progress?.currentIndex == null -> DoneCard(onChooseStart)
             else -> TodayCard(
                 programId = program.id, index = progress.currentIndex!!, state = state,
-                onStart = { id, i -> onStart(id, i, false, false) }, onPreview = { _, i -> preview = i }, onOther = onOtherSession, highlight = highlight,
+                onPreview = { _, i -> preview = i }, onOther = onOtherSession, highlight = highlight,
             )
         }
 
@@ -208,7 +209,7 @@ fun HomeScreen(
 @Composable
 private fun TodayCard(
     programId: String, index: Int, state: HomeState,
-    onStart: (String, Int) -> Unit, onPreview: (String, Int) -> Unit, onOther: (String) -> Unit, highlight: Highlight,
+    onPreview: (String, Int) -> Unit, onOther: (String) -> Unit, highlight: Highlight,
 ) {
     val program = state.program!!
     val workout = program.sessions[index]
@@ -219,10 +220,10 @@ private fun TodayCard(
         Text(stringResource(programNameRes(program.id)), style = MaterialTheme.typography.bodyMedium, color = HeroMeta)
         WorkoutBar(workout, Modifier.padding(top = 16.dp, bottom = 8.dp), onDark = true)
         Text(stringResource(R.string.session_summary, workout.totalSeconds / 60, workout.runCount), style = MaterialTheme.typography.bodyMedium, color = HeroMeta)
-        GoButton(stringResource(R.string.start), onClick = { onStart(programId, index) }, modifier = Modifier.padding(top = 16.dp), flash = highlight.play())
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = { onPreview(programId, index) }) { Text(stringResource(R.string.see_session), color = Color.White, fontWeight = FontWeight.Bold) }
-            TextButton(onClick = { onOther(programId) }) { Text(stringResource(R.string.other_session), color = Color.White, fontWeight = FontWeight.Bold) }
+        // "Démarrer" shows the session first; "C'est parti" there starts it (two taps, and nobody starts blind)
+        GoButton(stringResource(R.string.start), onClick = { onPreview(programId, index) }, modifier = Modifier.padding(top = 16.dp), flash = highlight.play())
+        TextButton(onClick = { onOther(programId) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            Text(stringResource(R.string.other_session), color = Color.White, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -234,15 +235,23 @@ private val HeroMeta = Color(0xFFCDEBE4)
 private fun ActiveCard(active: org.openrun.app.run.RunUiState, onResume: () -> Unit, onStop: () -> Unit, highlight: Highlight) {
     val program = active.programId?.let { id -> org.openrun.core.Programs.all.firstOrNull { it.id == id } }
     val title = active.sessionIndex?.let { i -> program?.locate(i)?.let { (w, d) -> stringResource(R.string.week_day, w, d) } } ?: stringResource(R.string.free_run)
+    // "Reprendre" read as "it was paused": the card says plainly whether the session runs, and shows its clock big
+    val paused = active.paused || active.autoPaused
+    val status = stringResource(when { active.workoutFinished -> R.string.live_done; paused -> R.string.live_paused; else -> R.string.live_running })
     HeroCard {
-        Label(stringResource(R.string.session_running), color = Color(0xFFB2DFD8))
-        BrandTitle(title, size = 26, color = Color.White, modifier = Modifier.padding(top = 6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LiveDot(pulsing = !paused)
+            Label(status, color = Color(0xFFB2DFD8))
+        }
+        BrandTitle(title, size = 22, color = Color.White, modifier = Modifier.padding(top = 6.dp))
         Text(
-            org.openrun.app.ui.run.clock(active.elapsedMs) + " · " + org.openrun.app.ui.run.kmText(active.distanceM) + " km",
-            style = MaterialTheme.typography.bodyMedium, color = HeroMeta,
+            org.openrun.app.ui.run.clock(active.elapsedMs),
+            style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = Color.White,
+            maxLines = 1, modifier = Modifier.padding(top = 4.dp),
         )
+        if (active.gpsOn) Text(org.openrun.app.ui.run.kmText(active.distanceM) + " km", style = MaterialTheme.typography.bodyMedium, color = HeroMeta)
         GoButton(
-            stringResource(R.string.resume_run), onClick = onResume, modifier = Modifier.padding(top = 16.dp), flash = highlight.play(),
+            stringResource(R.string.back_to_run), onClick = onResume, modifier = Modifier.padding(top = 16.dp), flash = highlight.play(),
             container = Color.White, content = MaterialTheme.colorScheme.primary,
         )
         // a light red that still reads on the green card
@@ -254,6 +263,20 @@ private fun ActiveCard(active: org.openrun.app.run.RunUiState, onResume: () -> U
 }
 
 private val StopRed = Color(0xFFFFB4AB)
+
+/** A small mint dot that breathes while the session runs, still when it is paused. */
+@Composable
+private fun LiveDot(pulsing: Boolean) {
+    val alpha = if (pulsing) {
+        val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "live")
+        t.animateFloat(
+            1f, 0.25f,
+            androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween<Float>(900), androidx.compose.animation.core.RepeatMode.Reverse),
+            label = "dot",
+        ).value
+    } else 1f
+    Box(Modifier.size(10.dp).clip(CircleShape).background(Color(0xFF7CF0C4).copy(alpha = alpha)))
+}
 
 /** The green card of the day, with the faint ring of the logo in its corner. */
 @Composable

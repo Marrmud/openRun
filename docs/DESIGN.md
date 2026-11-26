@@ -2,7 +2,7 @@
 
 ## Principes
 
-1. **Démarrer en une action.** L'accueil montre la séance du jour et un seul gros bouton Démarrer. Le reste est secondaire.
+1. **Démarrer sans détour.** L'accueil montre la séance du jour et un seul gros bouton Démarrer, qui ouvre l'aperçu; « C'est parti » la lance (deux touchers, D45). Le reste est secondaire.
 2. **Sobre.** Peu de cartes, beaucoup d'air, une seule couleur d'action. Les détails sont à un tap, jamais imposés.
 3. **Lisible en courant.** Pendant la course: chiffres énormes, contraste fort, une information principale à la fois, boutons larges.
 4. **Tout est ouvert.** Aucun programme ni semaine verrouillé. On choisit son point de départ.
@@ -14,7 +14,7 @@
 - **Material Design 3** (Expressive), Jetpack Compose. *Pas* la lib React "Material UI".
 - Thème **clair** d'abord, puis sombre et système. Couleurs dynamiques (Material You) activables.
 - Maquette: couleur d'accent provisoire (vert-sarcelle). Les couleurs de phase sont des repères sémantiques:
-  - Course = chaud (orange-rouge), Marche = froid (bleu), Échauffement / Retour au calme = neutre (vert doux).
+  - Course = vert plein, Marche = jaune, Échauffement / Retour au calme = neutre (gris vert) (D36).
   - Ne jamais coder la phase par la couleur seule (toujours un libellé et une icône), pour l'accessibilité.
 - Typographie: Roboto / Roboto Flex, chiffres **tabulaires** (les valeurs ne "dansent" pas).
 - Zones tactiles ≥ 48 dp, boutons principaux en course ≥ 64 dp de haut.

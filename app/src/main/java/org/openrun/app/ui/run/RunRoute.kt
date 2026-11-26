@@ -45,7 +45,11 @@ import org.openrun.core.AppSettings
  * to the summary if it was saved, back where we came from if it was thrown away.
  */
 @Composable
-fun RunRoute(programId: String?, index: Int, skipWarmup: Boolean, skipCooldown: Boolean, onSaved: (Long) -> Unit, onClose: () -> Unit) {
+fun RunRoute(
+    programId: String?, index: Int, skipWarmup: Boolean, skipCooldown: Boolean, onSaved: (Long) -> Unit, onClose: () -> Unit,
+    /** Saving goes through here: a session forgotten past its plan first asks whether to cut it (D44). */
+    onSaveRequest: () -> Unit,
+) {
     val context = LocalContext.current
     val app = context.openRun
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -91,7 +95,7 @@ fun RunRoute(programId: String?, index: Int, skipWarmup: Boolean, skipCooldown: 
                 onNext = { RunControl.next(context) }, onPrevious = { RunControl.previous(context) },
                 onRestartPhase = { RunControl.restartPhase(context) }, onToStart = { RunControl.toStart(context) },
                 onGoTo = { RunControl.goTo(context, it) }, onUndoGoTo = { RunControl.undoGoTo(context) },
-                onSave = { RunControl.save(context) }, onDiscard = { RunControl.discard(context) },
+                onSave = onSaveRequest, onDiscard = { RunControl.discard(context) },
                 onToggleVoice = { scope.launch { app.settings.update { it.copy(voice = !it.voice) } } },
             ),
         )
