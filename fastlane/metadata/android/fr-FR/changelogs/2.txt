@@ -1,0 +1,1 @@
+Corrige un plantage en boucle à l'ouverture (Health Connect). Nouvelle identité, couleurs des phases, séance oubliée détectée, aperçu avant de démarrer, notification visible.
