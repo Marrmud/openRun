@@ -47,7 +47,10 @@ data class WeekDay(val date: LocalDate, val done: Boolean, val today: Boolean)
 data class HomeState(
     val settings: AppSettings,
     val rank: Rank,
+    /** Weeks in a row with a session (D58). */
     val streak: Int,
+    /** Sessions per week over the last four full weeks; null before the first one. */
+    val average: Double?,
     val runsThisWeek: Int,
     val week: List<WeekDay>,
     val program: Program?,
@@ -97,7 +100,8 @@ class HomeViewModel(private val app: OpenRunApp) : ViewModel() {
         HomeState(
             settings = settings,
             rank = Ranks.forTotal(kcal),
-            streak = Weeks.streak(dates, settings.weeklyGoal, today),
+            streak = Weeks.streak(dates, today),
+            average = Weeks.averagePerWeek(dates, today),
             runsThisWeek = Weeks.runsInWeekOf(today, dates),
             week = Weeks.daysOf(today).map { WeekDay(it, it in dates, it == today) },
             program = active?.first,

@@ -8,6 +8,8 @@
     <!-- A run on a treadmill has no GPS, so the service cannot be of the "location" kind then. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- the session as a live notification (Android 16): its countdown next to the time -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
@@ -70,6 +72,16 @@
                 <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/run/" />
             </intent-filter>
+        </service>
+
+        <!-- shows the session of the watch and speaks for it (D56) -->
+        <service
+            android:name=".run.FollowService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="voice and display of a workout running on the paired watch" />
         </service>
 
         <service

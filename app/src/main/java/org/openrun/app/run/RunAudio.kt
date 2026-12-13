@@ -177,6 +177,14 @@ private fun vibrateWith(vibrator: Vibrator, timings: LongArray, intensity: Vibra
     vibrator.vibrate(effect)
 }
 
+/** A new rank (D59): quicker and quicker, then one long. */
+fun celebrationBuzz(context: Context) {
+    val vibrator = if (android.os.Build.VERSION.SDK_INT >= 31)
+        (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+    else @Suppress("DEPRECATION") context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+    vibrateWith(vibrator, longArrayOf(0, 70, 130, 70, 90, 70, 60, 70, 60, 500), VibrationIntensity.HIGH)
+}
+
 /** One buzz at the given strength, so the settings let you feel the choice as you make it. */
 fun previewVibration(context: Context, intensity: VibrationIntensity) {
     val vibrator = if (android.os.Build.VERSION.SDK_INT >= 31)

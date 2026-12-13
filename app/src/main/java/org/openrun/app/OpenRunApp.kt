@@ -17,6 +17,8 @@ class OpenRunApp : Application() {
     /** The watch, when there is one (D51 to D53). */
     val watch by lazy { org.openrun.app.watch.WatchLink(this) }
 
+    val inbox by lazy { org.openrun.app.watch.WatchInbox(this) }
+
     override fun onCreate() {
         super.onCreate()
         watch.start(appScope)

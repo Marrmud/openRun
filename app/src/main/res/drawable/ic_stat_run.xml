@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mascot simplified for very small sizes: status bar and notifications. Same drawing as ic_launcher_monochrome. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="60"
+    android:viewportHeight="60">
+    <group android:scaleX="0.93" android:scaleY="0.93" android:translateX="-23.94" android:translateY="-20.22">
+        <path
+            android:pathData="M82,54A24,24 0 1 1 58,30"
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="12"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M68.07,37.03a6.9,6.9 0 1,0 13.8,0a6.9,6.9 0 1,0 -13.8,0z"
+            android:fillColor="#FFFFFF" />
+        <path
+            android:pathData="M47.60,52.00a3.7,3.7 0 1,0 7.4,0a3.7,3.7 0 1,0 -7.4,0z"
+            android:fillColor="#FFFFFF" />
+        <path
+            android:pathData="M61.00,52.00a3.7,3.7 0 1,0 7.4,0a3.7,3.7 0 1,0 -7.4,0z"
+            android:fillColor="#FFFFFF" />
+        <path
+            android:pathData="M51.6,59.4Q58,68.4 64.4,59.4z"
+            android:fillColor="#FFFFFF"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="1.6"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

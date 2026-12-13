@@ -2,7 +2,6 @@ package org.openrun.app.run
 
 import android.Manifest
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -32,8 +31,7 @@ import org.openrun.app.data.PhaseResultEntity
 import org.openrun.app.data.RunEntity
 import org.openrun.app.data.TrackPointEntity
 import org.openrun.core.AppSettings
-import org.openrun.core.Calories
-import org.openrun.core.Cues
+import org.openrun.core.Extra
 import org.openrun.core.PhaseKind
 import org.openrun.core.Overrun
 import org.openrun.core.Programs
@@ -72,14 +70,6 @@ class RunService : Service(), LocationListener {
         const val EXTRA_SKIP_COOLDOWN = "skipCooldown"
         /** Outside with the GPS or on a treadmill, for this session only; absent: the default of the settings. */
         const val EXTRA_TREADMILL = "treadmill"
-        // "run" was created silent (importance low) in 0.1.0 and Android never lets an app raise a channel's importance:
-        // the session notification lives on a new channel, seen in the status bar but quiet (the session has its beeps)
-        private const val OLD_CHANNEL = "run"
-        private const val CHANNEL = "run_session"
-        /** "Tu cours toujours ?": a heads-up with a buzz, for a session left running long after its plan ended. */
-        private const val ALERT_CHANNEL = "run_alert"
-        private const val NOTIFICATION_ID = 1
-        private const val ALERT_ID = 2
         private const val AUTO_PAUSE_BELOW_MPS = 0.7f
         private const val AUTO_RESUME_ABOVE_MPS = 1.2f
         private const val AUTO_PAUSE_AFTER_MS = 6_000L
@@ -89,7 +79,7 @@ class RunService : Service(), LocationListener {
     private var ticker: Job? = null
     private lateinit var app: OpenRunApp
     private lateinit var locationManager: LocationManager
-    private var audio: RunAudio? = null
+    private var cues: SessionCues? = null
     private var wake: PowerManager.WakeLock? = null
 
     @Volatile private var settings = AppSettings()
@@ -107,7 +97,7 @@ class RunService : Service(), LocationListener {
     private var activeMs = 0L
     private var paused = false
     private var autoPaused = false
-    private var lastNotificationAt = 0L
+    private var noticeKey: Any? = null
     private var lastCheckpointAt = 0L
     private var skipWarmup = false
     private var skipCooldown = false
@@ -126,10 +116,13 @@ class RunService : Service(), LocationListener {
     private var phaseDistM = DoubleArray(1)
     private var lastPhaseForDistance = 0
 
-    // the end of the plan (D44): when it came, and the session as it was then, to save it cut there if it was forgotten
-    private var endedAt: Long? = null
+    // past the end of the plan (D44, D57): still running or not, and the session as it was when the runner stopped, to
+    // save it cut there if it was forgotten
+    private var extra: Extra? = null
     private var atEnd: SessionInput? = null
-    private var lastSinceEnd: Long? = null
+    private var lastIdle: Long? = null
+    private var wasRunning = false
+    private var speedAt = 0L
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -157,6 +150,7 @@ class RunService : Service(), LocationListener {
             ACTION_SAVE -> if (running) finish(save = true)
             ACTION_SAVE_AT_END -> if (running) finish(save = true, cutAtEnd = true)
             ACTION_DISCARD -> if (running) finish(save = false)
+            SessionNotice.ACTION_SWIPED -> if (running) noticeKey = null
         }
         return START_NOT_STICKY
     }
@@ -166,7 +160,7 @@ class RunService : Service(), LocationListener {
     private fun start(intent: Intent) {
         // a foreground service has a few seconds to say so: do it before anything slow
         running = true
-        goForeground(getString(R.string.app_name), "")
+        goForeground()
 
         programId = intent.getStringExtra(EXTRA_PROGRAM)?.takeIf { it.isNotEmpty() }
         sessionIndex = if (programId != null) intent.getIntExtra(EXTRA_INDEX, 0) else null
@@ -197,12 +191,13 @@ class RunService : Service(), LocationListener {
         activeMs = 0; paused = false; autoPaused = false
         startedWallMs = System.currentTimeMillis()
         acc.reset(); points.clear(); altitudes.clear()
-        endedAt = null; atEnd = null; lastSinceEnd = null
+        extra = null; atEnd = null; lastIdle = null; wasRunning = false; noticeKey = null
+        RunSession.followedStart = null
         RunSession.savedRunId.value = null
 
         wake = (getSystemService(POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "openrun:run").apply { acquire(6 * 60 * 60 * 1000L) }
-        audio = RunAudio(this)
+        cues = SessionCues(this)
 
         gpsOn = false
         treadmill = treadmillChoice ?: settings.treadmill
@@ -215,7 +210,7 @@ class RunService : Service(), LocationListener {
 
         lastTickAt = SystemClock.elapsedRealtime()
         lastCheckpointAt = lastTickAt
-        if (w != null) announcePhase(0, first = true) else { audio?.startSignal(settings); audio?.say(getString(R.string.run_go), settings) }
+        if (w != null) cues?.phase(w, 0, settings, first = true) else cues?.freeStart(settings)
         publish()
         ticker = scope.launch { while (isActive && running) { tick(); delay(tickDelayMs()) } }
     }
@@ -224,10 +219,10 @@ class RunService : Service(), LocationListener {
         running = false
         ticker?.cancel()
         try { locationManager.removeUpdates(this) } catch (_: SecurityException) {}
-        audio?.release(); audio = null
+        cues?.release(); cues = null
         wake?.let { if (it.isHeld) it.release() }; wake = null
         RunSession.state.value = null
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(ALERT_ID)
+        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(SessionNotice.ALERT_ID)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -252,41 +247,43 @@ class RunService : Service(), LocationListener {
             val w = workout
             if (w == null) {
                 phaseSecMs[0] += delta
-                if (settings.timeReminder) Cues.reminderCrossed(prevElapsed, activeMs)?.let { audio?.say(getString(R.string.reminder_minutes, it), settings) }
+                cues?.reminder(prevElapsed, activeMs, settings)
             } else if (!runState.finished) {
                 val prevLeft = WorkoutRunner.leftMs(w, runState)
                 val prevPos = WorkoutRunner.elapsedMs(w, runState)
                 phaseSecMs[runState.phaseIndex] += delta
                 val step = WorkoutRunner.tick(w, runState, delta)
                 runState = step.state
-                step.entered.forEach { announcePhase(it) }
+                step.entered.lastOrNull()?.let { cues?.phase(w, it, settings) }
                 if (runState.finished) {
-                    announceEnd()
+                    cues?.end(settings)
                     markEnd()
-                } else if (step.entered.isEmpty() && settings.countdown) {
-                    Cues.countdownCrossed(prevLeft, WorkoutRunner.leftMs(w, runState)).forEach { audio?.countdown(it, settings) }
-                }
-                val planned = w.totalSeconds * 1000L
-                if (settings.encouragements && Cues.halfwayCrossed(prevPos, WorkoutRunner.elapsedMs(w, runState), planned)) {
-                    audio?.say(getString(R.string.encourage_half), settings)
-                }
-                if (settings.timeReminder) Cues.reminderCrossed(prevElapsed, activeMs)?.let { audio?.say(getString(R.string.reminder_minutes, it), settings) }
+                } else if (step.entered.isEmpty()) cues?.countdown(prevLeft, WorkoutRunner.leftMs(w, runState), settings)
+                cues?.halfway(prevPos, WorkoutRunner.elapsedMs(w, runState), w.totalSeconds * 1000L, settings)
+                cues?.reminder(prevElapsed, activeMs, settings)
             }
         }
-        // counted even in pause: what matters is how long ago the plan ended
-        val sinceEnd = Overrun.sinceEnd(endedAt, now)
-        if (Overrun.nudgeCrossed(lastSinceEnd, sinceEnd)) nudge(sinceEnd!!)
-        lastSinceEnd = sinceEnd
+        extraTime(now)
         publish()
-        if (now - lastNotificationAt >= 1000) { lastNotificationAt = now; updateNotification() }
+        updateNotification()
         if (now - lastCheckpointAt >= 15_000) { lastCheckpointAt = now; writeCheckpoint() }
     }
 
-    /** The plan is over: said, buzzed and, if asked, a few notes (D38). */
-    private fun announceEnd() {
-        audio?.endSignal(settings)
-        audio?.say(getString(R.string.run_done_voice), settings)
-        audio?.buzzEnd(settings)
+    /**
+     * Past the end of the plan (D57): someone still running is left alone and the session goes on; once still, they are
+     * reminded to finish it, and the session is remembered as it was then. Counted even in pause. Only the GPS tells
+     * here; without it, the runner counts as still from the end of the plan.
+     */
+    private fun extraTime(now: Long) {
+        val before = extra ?: return
+        val runs = !paused && gpsOn && now - speedAt < 10_000 && Overrun.isRunning(null, lastSpeed.toDouble())
+        val x = before.seen(runs, now)
+        extra = x
+        if (wasRunning && !runs) atEnd = currentInput(copy = true)
+        wasRunning = runs
+        val idle = x.idleMs(now)
+        if (Overrun.nudgeCrossed(lastIdle, idle)) nudge(idle)
+        lastIdle = idle
     }
 
     /**
@@ -299,19 +296,6 @@ class RunService : Service(), LocationListener {
         return if (WorkoutRunner.leftMs(w, runState) <= 3_600) 50 else 250
     }
 
-    private fun announcePhase(index: Int, first: Boolean = false) {
-        val w = workout ?: return
-        val kind = w.phases[index].kind
-        val name = getString(when (kind) {
-            PhaseKind.WARMUP -> R.string.phase_warmup; PhaseKind.RUN -> R.string.phase_run
-            PhaseKind.WALK -> R.string.phase_walk; PhaseKind.COOLDOWN -> R.string.phase_cooldown
-        })
-        audio?.phaseChange(kind, name, settings, first)
-        if (settings.encouragements && kind == PhaseKind.RUN && w.phases.drop(index + 1).none { it.kind == PhaseKind.RUN } && w.runCount > 1) {
-            audio?.say(getString(R.string.encourage_last_run), settings)
-        }
-    }
-
     /** Where the session was before a phase was touched in the timeline, for « Annuler ». */
     private var beforeJump: RunState? = null
 
@@ -319,29 +303,31 @@ class RunService : Service(), LocationListener {
         val w = workout ?: return
         val step = change(w)
         runState = step.state
-        step.entered.forEach { announcePhase(it) }
-        if (runState.finished) { if (endedAt == null) announceEnd(); markEnd() } else { endedAt = null; atEnd = null; lastSinceEnd = null }
+        step.entered.lastOrNull()?.let { cues?.phase(w, it, settings) }
+        if (runState.finished) { if (extra == null) cues?.end(settings); markEnd() } else { extra = null; atEnd = null; lastIdle = null; wasRunning = false }
         publish()
     }
 
     /** The plan just ended: remember when, and the session as it is now (kept if a later move goes back into the plan). */
     private fun markEnd() {
-        if (endedAt != null) return
-        endedAt = SystemClock.elapsedRealtime()
+        if (extra != null) return
+        extra = Extra(SystemClock.elapsedRealtime())
         atEnd = currentInput(copy = true)
     }
 
     /** "Tu cours toujours ?": a buzz and a heads-up notification that opens the app, where saving offers to cut. */
-    private fun nudge(sinceEndMs: Long) {
-        audio?.buzzEnd(settings)
+    private fun nudge(idleMs: Long) {
+        cues?.nudge(settings)
+        // the first ones are only felt; a session really forgotten is also written
+        if (!Overrun.forgotten(idleMs)) return
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val n = Notification.Builder(this, ALERT_CHANNEL)
+        val n = Notification.Builder(this, SessionNotice.ALERT_CHANNEL)
             .setContentTitle(getString(R.string.nudge_title))
-            .setContentText(getString(R.string.nudge_text, durationText(sinceEndMs)))
-            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setContentText(getString(R.string.nudge_text, durationText(idleMs)))
+            .setSmallIcon(R.drawable.ic_stat_run).setColor(0xFF00695C.toInt())
             .setAutoCancel(true).setContentIntent(open)
             .build()
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(ALERT_ID, n)
+        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(SessionNotice.ALERT_ID, n)
     }
 
     private fun durationText(ms: Long): String {
@@ -360,7 +346,7 @@ class RunService : Service(), LocationListener {
         points += p
         altitudes += if (loc.hasAltitude()) loc.altitude else null
         if (added > 0 && !autoPaused) phaseDistM[phaseIndexNow()] += added
-        lastSpeed = if (loc.hasSpeed()) loc.speed else lastSpeed
+        if (loc.hasSpeed()) { lastSpeed = loc.speed; speedAt = SystemClock.elapsedRealtime() }
     }
 
     private fun phaseIndexNow() = if (workout == null) 0 else runState.phaseIndex.coerceIn(0, phaseDistM.lastIndex)
@@ -431,7 +417,7 @@ class RunService : Service(), LocationListener {
             workoutFinished = w != null && runState.finished,
             gpsOn = gpsOn, gpsAccuracyM = lastAccuracy,
             treadmill = treadmill || !gpsOn,
-            sinceEndMs = Overrun.sinceEnd(endedAt, SystemClock.elapsedRealtime()),
+            idleMs = extra?.idleMs(SystemClock.elapsedRealtime()),
         )
     }
 
@@ -454,44 +440,19 @@ class RunService : Service(), LocationListener {
 
     // ---------- notification ----------
 
-    private fun goForeground(title: String, text: String) {
-        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        nm.deleteNotificationChannel(OLD_CHANNEL)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.notif_channel), NotificationManager.IMPORTANCE_DEFAULT).apply {
-            setSound(null, null); enableVibration(false)
-        })
-        nm.createNotificationChannel(NotificationChannel(ALERT_CHANNEL, getString(R.string.notif_alert_channel), NotificationManager.IMPORTANCE_HIGH))
+    private fun goForeground() {
+        SessionNotice.channels(this)
         val type = if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED)
             ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-        startForeground(NOTIFICATION_ID, notification(title, text), type)
+        startForeground(SessionNotice.ID, SessionNotice.build(this, null), type)
     }
 
-    private fun notification(title: String, text: String): Notification {
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val toggle = PendingIntent.getService(
-            this, 1, Intent(this, RunService::class.java).setAction(if (paused) ACTION_RESUME else ACTION_PAUSE), PendingIntent.FLAG_IMMUTABLE,
-        )
-        return Notification.Builder(this, CHANNEL)
-            .setContentTitle(title).setContentText(text)
-            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
-            .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(open)
-            .addAction(Notification.Action.Builder(null, getString(if (paused) R.string.resume_run else R.string.pause), toggle).build())
-            .build()
-    }
-
+    /** Posted again only when it says something new: the clock runs by itself in it. */
     private fun updateNotification() {
         val s = RunSession.state.value ?: return
-        val name = s.phase?.let {
-            getString(when (it.kind) {
-                PhaseKind.WARMUP -> R.string.phase_warmup; PhaseKind.RUN -> R.string.phase_run
-                PhaseKind.WALK -> R.string.phase_walk; PhaseKind.COOLDOWN -> R.string.phase_cooldown
-            })
-        } ?: getString(R.string.free_run)
-        val time = if (s.workout != null) s.leftMs / 1000 else s.elapsedMs / 1000
-        val text = "%s · %d:%02d".format(name, time / 60, time % 60) + if (paused) " · " + getString(R.string.paused) else ""
-        // once the plan is over, the notification says so and how to stop (D44)
-        val (title, body) = if (s.workoutFinished) getString(R.string.notif_done_title) to getString(R.string.notif_done_text)
-            else getString(R.string.app_name) to text
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID, notification(title, body))
+        val key = SessionNotice.key(s)
+        if (key == noticeKey) return
+        noticeKey = key
+        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(SessionNotice.ID, SessionNotice.build(this, s))
     }
 }

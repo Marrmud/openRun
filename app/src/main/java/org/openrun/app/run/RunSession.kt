@@ -33,7 +33,13 @@ data class RunUiState(
     val gpsOn: Boolean,
     val gpsAccuracyM: Float?,
     val treadmill: Boolean,
-    val sinceEndMs: Long? = null,       // how long ago the plan ended; null while it goes on or for a free run (D44)
+    /** Past the end of the plan, how long the runner has been still (D44, D57); null while it goes on or for a free run. */
+    val idleMs: Long? = null,
+    /** The session runs on the watch and this phone follows it (D56). */
+    val onWatch: Boolean = false,
+    /** No news from the watch for a while: the session goes on there, the phone counts by itself. */
+    val outOfReach: Boolean = false,
+    val hr: Int? = null,
 )
 
 /** The one live session of the process, written by [RunService], read by the screens. */
@@ -43,6 +49,9 @@ object RunSession {
     /** Set when a session was saved, so the screen can open its summary. Cleared by whoever consumes it. */
     val savedRunId = MutableStateFlow<Long?>(null)
 
+    /** Start of the session followed on the watch: its summary opens here when it arrives. */
+    @Volatile var followedStart: Long? = null
+
     val isActive: Boolean get() = state.value != null
 }
 
@@ -51,7 +60,9 @@ data class StartChoice(val skipWarmup: Boolean = false, val skipCooldown: Boolea
 
 object RunControl {
     private fun send(context: Context, action: String, block: Intent.() -> Unit = {}) {
-        val intent = Intent(context, RunService::class.java).setAction(action).apply(block)
+        // a session of the watch: what is touched here goes there
+        val followed = action != RunService.ACTION_START && RunSession.state.value?.onWatch == true
+        val intent = Intent(context, if (followed) FollowService::class.java else RunService::class.java).setAction(action).apply(block)
         if (action == RunService.ACTION_START) context.startForegroundService(intent) else context.startService(intent)
     }
 

@@ -130,6 +130,8 @@ import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Watch
+import androidx.compose.material.icons.rounded.WatchOff
 import androidx.compose.material.icons.rounded.VoiceOverOff
 import androidx.compose.ui.unit.sp
 import org.openrun.app.R
@@ -157,6 +159,8 @@ data class RunActions(
     val onSave: () -> Unit,
     val onDiscard: () -> Unit,
     val onToggleVoice: () -> Unit,
+    /** Following the watch (D56): stop showing the session here, it goes on there. */
+    val onUnfollow: () -> Unit = {},
 )
 
 /** The screen of a session in progress, in one of three styles. Everything is large and one tap away. */
@@ -207,13 +211,16 @@ fun RunScreen(state: RunUiState, voiceOn: Boolean, initialStyle: ScreenStyle, lo
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 RoundButton(onClick = { locked = true; lockShown = true; pokes++ }) { Icon(Icons.Rounded.Lock, stringResource(R.string.lock)) }
                 // GPS or not, seen at a glance: a forgotten treadmill setting shows before the first kilometer (D48)
-                Icon(
+                if (state.onWatch) Icon(
+                    if (state.outOfReach) Icons.Rounded.WatchOff else Icons.Rounded.Watch, stringResource(if (state.outOfReach) R.string.watch_away else R.string.on_your_watch),
+                    Modifier.padding(start = 6.dp).size(20.dp), tint = if (state.outOfReach) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                ) else Icon(
                     if (state.gpsOn) Icons.Rounded.GpsFixed else Icons.Rounded.GpsOff,
                     stringResource(if (state.gpsOn) R.string.gps else R.string.gps_off),
                     Modifier.padding(start = 6.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    stateTitle(state), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    if (state.outOfReach) stringResource(R.string.watch_away) else stateTitle(state), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f).padding(start = 2.dp),
                 )
                 RoundButton(onClick = { actions.onToggleVoice() }, on = voiceOn) {
@@ -276,7 +283,7 @@ fun RunScreen(state: RunUiState, voiceOn: Boolean, initialStyle: ScreenStyle, lo
     }
 
     if (finishOpen) {
-        FinishSheet(state, onSave = { finishOpen = false; actions.onSave() }, onDiscard = { finishOpen = false; actions.onDiscard() }, onDismiss = { finishOpen = false })
+        FinishSheet(state, onSave = { finishOpen = false; actions.onSave() }, onDiscard = { finishOpen = false; actions.onDiscard() }, onDismiss = { finishOpen = false }, onUnfollow = { finishOpen = false; actions.onUnfollow() })
     }
 }
 
@@ -408,6 +415,8 @@ private fun FocusStyle(s: RunUiState, onUpNext: (() -> Unit)?) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
             BigStat(stringResource(R.string.distance), "${kmText(s.distanceM)} km")
+            // measured by the watch, shown in the middle
+            if (s.hr != null) BigStat(stringResource(R.string.heart_rate), "${s.hr}")
             BigStat(stringResource(if (s.workout != null) R.string.time else R.string.pace), if (s.workout != null) clock(s.elapsedMs) else paceText(s.paceNowSecPerKm))
         }
         // a little air between the figures and the buttons
@@ -563,6 +572,7 @@ private fun FullStyle(s: RunUiState) {
             Tile(stringResource(R.string.pace), paceText(s.paceNowSecPerKm), " /km", Modifier.weight(1f))
             Tile(stringResource(R.string.avg_pace), paceText(s.paceAvgSecPerKm), " /km", Modifier.weight(1f))
         }
+        if (s.hr != null) Tile(stringResource(R.string.heart_rate), "${s.hr}", " bpm")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tile(stringResource(R.string.calories), "%d".format(s.kcal.toInt()), " kcal", Modifier.weight(1f))
             if (s.workout != null) Tile(stringResource(R.string.intervals), "${s.runsDone} / ${s.runsTotal}", "", Modifier.weight(1f))
@@ -747,7 +757,7 @@ private fun SlideToUnlock(onSliding: (Boolean) -> Unit, onUnlock: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun FinishSheet(s: RunUiState, onSave: () -> Unit, onDiscard: () -> Unit, onDismiss: () -> Unit, onKeepRunning: () -> Unit = onDismiss) {
+internal fun FinishSheet(s: RunUiState, onSave: () -> Unit, onDiscard: () -> Unit, onDismiss: () -> Unit, onKeepRunning: () -> Unit = onDismiss, onUnfollow: (() -> Unit)? = null) {
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.finish_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -763,6 +773,7 @@ internal fun FinishSheet(s: RunUiState, onSave: () -> Unit, onDiscard: () -> Uni
                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer),
             ) { Text(stringResource(R.string.discard)) }
             androidx.compose.material3.TextButton(onClick = onKeepRunning, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.keep_running)) }
+            if (s.onWatch && onUnfollow != null) androidx.compose.material3.TextButton(onClick = onUnfollow, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.unfollow)) }
         }
     }
 }

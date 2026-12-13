@@ -87,7 +87,9 @@ fun RunRoute(
         if (session == null && !requested && !needsLocation) proceed(s)
     }
 
-    LaunchedEffect(session) { if (session != null) hadSession = true }
+    // a session already there (resumed, or followed on the watch) was not asked for here: coming back to this screen
+    // later, once it is over, must not start another one
+    LaunchedEffect(session) { if (session != null) { hadSession = true; requested = true } }
     LaunchedEffect(savedId) { savedId?.let { RunSession.savedRunId.value = null; onSaved(it) } }
     LaunchedEffect(session, savedId) { if (hadSession && session == null && savedId == null) onClose() }
 
@@ -111,6 +113,7 @@ fun RunRoute(
                 onGoTo = { RunControl.goTo(context, it) }, onUndoGoTo = { RunControl.undoGoTo(context) },
                 onSave = onSaveRequest, onDiscard = { RunControl.discard(context) },
                 onToggleVoice = { scope.launch { app.settings.update { it.copy(voice = !it.voice) } } },
+                onUnfollow = { org.openrun.app.run.FollowService.unfollow(context) },
             ),
         )
     } else if (!requested && needsLocation) {

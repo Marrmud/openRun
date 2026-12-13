@@ -28,6 +28,8 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Watch
+import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -78,6 +80,7 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     state: HomeState?,
@@ -96,6 +99,9 @@ fun HomeScreen(
     onDiscardInterrupted: () -> Unit = {},
     /** First visit of the launch, or the Accueil tab tapped again: the start button flashes. */
     highlight: Highlight = Highlight.None,
+    sync: org.openrun.app.watch.SyncState = org.openrun.app.watch.SyncState.Idle,
+    /** Null without a watch: the screen then cannot be pulled down. */
+    onSync: (() -> Unit)? = null,
 ) {
     if (state == null) { Box(Modifier.fillMaxSize()); return }
     var preview by remember { mutableStateOf<Int?>(null) }
@@ -117,10 +123,21 @@ fun HomeScreen(
             onStart = { c -> val i = preview!!; preview = null; onStart(previewProgram.id, i, c) },
         )
     }
+    // pulled well down, the screen syncs with the watch; a small slip does nothing
+    var pulled by remember { mutableStateOf(false) }
+    if (sync == org.openrun.app.watch.SyncState.Idle) pulled = false
+    val pull = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
+    Box(
+        Modifier.fillMaxSize().then(
+            if (onSync == null) Modifier
+            else Modifier.pullToRefresh(isRefreshing = false, state = pull, threshold = PullDistance, onRefresh = { if (!pulled) { pulled = true; onSync() } }),
+        ),
+    ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        org.openrun.app.ui.components.SyncBar(sync)
         Row(Modifier.fillMaxWidth().padding(top = 24.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Wordmark(32.dp)
@@ -207,7 +224,13 @@ fun HomeScreen(
         if (program != null && progress != null && !progress.isFinished) ProgramCard(program, progress)
         Spacer(Modifier.height(12.dp))
     }
+    if (onSync != null) androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator(
+        pull, isRefreshing = false, modifier = Modifier.align(Alignment.TopCenter), maxDistance = PullDistance,
+    )
+    }
 }
+
+private val PullDistance = 120.dp
 
 @Composable
 private fun TodayCard(
@@ -243,8 +266,8 @@ private fun ActiveCard(active: org.openrun.app.run.RunUiState, onResume: () -> U
     val status = stringResource(when { active.workoutFinished -> R.string.live_done; paused -> R.string.live_paused; else -> R.string.live_running })
     HeroCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LiveDot(pulsing = !paused)
-            Label(status, color = Color(0xFFB2DFD8))
+            if (active.onWatch) Icon(Icons.Rounded.Watch, null, Modifier.size(18.dp), tint = Color(0xFF7CF0C4)) else LiveDot(pulsing = !paused)
+            Label(if (active.onWatch) status + " · " + stringResource(R.string.on_your_watch) else status, color = Color(0xFFB2DFD8))
         }
         BrandTitle(title, size = 22, color = Color.White, modifier = Modifier.padding(top = 6.dp))
         Text(
@@ -252,7 +275,7 @@ private fun ActiveCard(active: org.openrun.app.run.RunUiState, onResume: () -> U
             style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = Color.White,
             maxLines = 1, modifier = Modifier.padding(top = 4.dp),
         )
-        if (active.gpsOn) Text(org.openrun.app.ui.run.kmText(active.distanceM) + " km", style = MaterialTheme.typography.bodyMedium, color = HeroMeta)
+        if (active.gpsOn || active.distanceM > 0) Text(org.openrun.app.ui.run.kmText(active.distanceM) + " km", style = MaterialTheme.typography.bodyMedium, color = HeroMeta)
         GoButton(
             stringResource(R.string.back_to_run), onClick = onResume, modifier = Modifier.padding(top = 16.dp), flash = highlight.play(),
             container = Color.White, content = MaterialTheme.colorScheme.primary,
@@ -344,6 +367,12 @@ private fun WeekCard(state: HomeState) {
                         DayDot(d.done, d.today)
                     }
                 }
+            }
+            state.average?.let { a ->
+                Text(
+                    stringResource(R.string.week_average, "%.1f".format(a).removeSuffix(",0").removeSuffix(".0")), Modifier.padding(top = 12.dp),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
     }
 }

@@ -42,6 +42,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kotlinx.coroutines.flow.first
+import androidx.lifecycle.repeatOnLifecycle
+import org.openrun.app.run.toUi
 import org.openrun.app.R
 import org.openrun.app.ui.home.HomeScreen
 import org.openrun.app.ui.program.ParcoursScreen
@@ -121,7 +123,25 @@ fun AppNav() {
 
     // one session at a time: starting another while one runs asks to go back to it instead
     var busy by remember { androidx.compose.runtime.mutableStateOf(false) }
-    fun resumeRun() { live?.let { nav.navigate(Routes.run(it.programId, it.sessionIndex ?: 0)) } }
+    // the session of the watch (D56), even when this phone does not follow it yet
+    val news by app.watch.live.collectAsState()
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val onWatch by produceState<org.openrun.app.run.RunUiState?>(null, news) {
+        val n = news
+        if (n == null) { value = null; return@produceState }
+        lifecycle.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) {
+                val now = System.currentTimeMillis()
+                value = if (n.fresh(now)) n.toUi(now) else null
+                kotlinx.coroutines.delay(500)
+            }
+        }
+    }
+    fun resumeRun() {
+        if (org.openrun.app.run.RunSession.isActive || org.openrun.app.run.FollowService.follow(app)) {
+            org.openrun.app.run.RunSession.state.value?.let { nav.navigate(Routes.run(it.programId, it.sessionIndex ?: 0)) { launchSingleTop = true } }
+        }
+    }
     // the watch asked for the settings (openrun://settings)
     val openSettings by org.openrun.app.MainActivity.openSettings.collectAsState()
     androidx.compose.runtime.LaunchedEffect(openSettings) {
@@ -131,7 +151,7 @@ fun AppNav() {
     val watchNode by app.watch.watch.collectAsState()
     fun startRun(programId: String?, index: Int, choice: org.openrun.app.run.StartChoice) {
         when {
-            org.openrun.app.run.RunSession.isActive -> busy = true
+            org.openrun.app.run.RunSession.isActive || onWatch != null -> busy = true
             // a watch with openRun in reach, and "Ouvrir sur la montre" on: the watch records (D53)
             appSettings?.openOnWatch == true && watchNode != null ->
                 nav.navigate(Routes.onWatch(programId, index, choice.copy(treadmill = choice.treadmill ?: appSettings?.treadmill)))
@@ -148,19 +168,23 @@ fun AppNav() {
     // a session left running long after its plan (D44): saving it first asks whether to cut it at the end of the plan;
     // the question also comes by itself when the app is opened, or when the grace runs out while it is on screen
     var forgottenOpen by remember { androidx.compose.runtime.mutableStateOf(false) }
-    val forgotten = org.openrun.core.Overrun.forgotten(live?.sinceEndMs)
+    val forgotten = org.openrun.core.Overrun.forgotten(live?.idleMs)
     androidx.lifecycle.compose.LifecycleStartEffect(Unit) {
-        if (org.openrun.core.Overrun.forgotten(org.openrun.app.run.RunSession.state.value?.sinceEndMs)) forgottenOpen = true
+        if (org.openrun.core.Overrun.forgotten(org.openrun.app.run.RunSession.state.value?.idleMs)) forgottenOpen = true
         onStopOrDispose { }
     }
     androidx.compose.runtime.LaunchedEffect(forgotten) { if (forgotten) forgottenOpen = true }
-    fun requestSave() { if (forgotten) forgottenOpen = true else org.openrun.app.run.RunControl.save(app) }
-    val since = live?.sinceEndMs
+    fun requestSave() {
+        // a session of the watch not followed here is joined first: its end and its summary then come here too
+        if (!org.openrun.app.run.RunSession.isActive && !org.openrun.app.run.FollowService.follow(app)) return
+        val forgotten = org.openrun.core.Overrun.forgotten(org.openrun.app.run.RunSession.state.value?.idleMs)
+        if (forgotten) forgottenOpen = true else org.openrun.app.run.RunControl.save(app)
+    }
+    val since = live?.idleMs
     if (forgottenOpen && forgotten && since != null) org.openrun.app.ui.run.ForgottenDialog(
         since,
         onCut = { forgottenOpen = false; org.openrun.app.run.RunControl.saveAtEnd(app) },
         onKeepAll = { forgottenOpen = false; org.openrun.app.run.RunControl.save(app) },
-        onDiscard = { forgottenOpen = false; org.openrun.app.run.RunControl.discard(app) },
         onContinue = { forgottenOpen = false },
     )
     // a session saved away from the run screen (from the card of the home screen) still opens its summary
@@ -169,10 +193,28 @@ fun AppNav() {
         val id = savedAway
         if (id != null && !onRun) { org.openrun.app.run.RunSession.savedRunId.value = null; nav.navigate(Routes.summary(id)) }
     }
+    // the watch: once when the app opens, shown; then quietly each time it comes back (D56)
+    val sync by app.watch.sync.collectAsState()
+    val watchKnown by app.watch.known.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(watchNode != null) { if (watchNode != null && app.watch.firstSync()) app.appScope.launch { app.watch.sync(visible = true) } }
+    androidx.lifecycle.compose.LifecycleStartEffect(Unit) {
+        app.appScope.launch { app.watch.syncQuietly() }
+        onStopOrDispose { }
+    }
+    // a rank reached, here or on the watch while the app was closed, is celebrated once (D59)
+    val total by produceState<Double?>(null) { app.runs.totalKcal().collect { value = it } }
+    val promotion = appSettings?.let { s -> total?.let { t -> org.openrun.core.Ranks.promotionSince(s.rankSeen, t) } }
+    androidx.compose.runtime.LaunchedEffect(appSettings?.rankSeen, total) {
+        val seen = appSettings?.rankSeen ?: return@LaunchedEffect
+        val now = org.openrun.core.Ranks.forTotal(total ?: return@LaunchedEffect).step
+        // the first launch, or a session deleted: nothing to celebrate
+        if (seen < 0 || now < seen) app.settings.update { it.copy(rankSeen = now) }
+    }
     val behind by androidx.compose.animation.animateColorAsState(
         if (onRun) org.openrun.app.ui.run.runScreenColor(live) else androidx.compose.material3.MaterialTheme.colorScheme.background,
         androidx.compose.animation.core.tween(400), label = "behind",
     )
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         containerColor = behind,
         bottomBar = {
@@ -222,10 +264,12 @@ fun AppNav() {
                             val active by org.openrun.app.run.RunSession.state.collectAsStateWithLifecycle()
                             val interrupted by vm.interrupted.collectAsStateWithLifecycle()
                             HomeScreen(
-                                active = active,
+                                active = active ?: onWatch,
+                                sync = sync,
+                                onSync = if (watchKnown) ({ app.appScope.launch { app.watch.sync(visible = true, asked = true) } }) else null,
                                 onResume = ::resumeRun,
                                 onSaveActive = ::requestSave,
-                                onDiscardActive = { org.openrun.app.run.RunControl.discard(app) },
+                                onDiscardActive = { if (org.openrun.app.run.RunSession.isActive || org.openrun.app.run.FollowService.follow(app)) org.openrun.app.run.RunControl.discard(app) },
                                 interrupted = interrupted,
                                 onSaveInterrupted = { vm.saveInterrupted { id -> nav.navigate(Routes.summary(id)) } },
                                 onDiscardInterrupted = vm::discardInterrupted,
@@ -324,6 +368,7 @@ fun AppNav() {
                 )
                 org.openrun.app.ui.run.OnWatchScreen(
                     programId, index, choice,
+                    onFollow = { nav.navigate(Routes.run(programId, index, choice)) { popUpTo(Routes.HOME) } },
                     onPhone = { nav.navigate(Routes.run(programId, index, choice)) { popUpTo(Routes.HOME) } },
                     onHome = { nav.popBackStack(Routes.HOME, inclusive = false) },
                 )
@@ -332,6 +377,15 @@ fun AppNav() {
                 SummaryScreen(entry.arguments?.getLong("runId") ?: 0L, onDone = { nav.popBackStack(Routes.HOME, inclusive = false) })
             }
         }
+    }
+    val p = promotion
+    if (p != null && live == null && (route == Routes.HOME || route == Routes.SUMMARY)) {
+        androidx.compose.runtime.key(p.to.step) {
+            org.openrun.app.ui.components.RankUp(p, vibrate = appSettings?.vibratePhone == true) {
+                app.appScope.launch { app.settings.update { it.copy(rankSeen = p.to.step) } }
+            }
+        }
+    }
     }
 }
 

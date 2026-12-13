@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -31,23 +30,19 @@ fun sinceText(ms: Long): String {
 }
 
 /**
- * The plan ended long ago and the session is still running (D44): cut it at the end of the plan, keep it all, or
- * throw it away. The buttons are stacked full width so their words never get squeezed.
+ * The runner stopped long ago and the session is still open (D44, D57): one question, cut it where they stopped or
+ * keep it all. The buttons are stacked full width so their words never get squeezed.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ForgottenDialog(sinceEndMs: Long, onCut: () -> Unit, onKeepAll: () -> Unit, onDiscard: () -> Unit, onContinue: () -> Unit) {
+fun ForgottenDialog(idleMs: Long, onCut: () -> Unit, onKeepAll: () -> Unit, onContinue: () -> Unit) {
     BasicAlertDialog(onDismissRequest = onContinue) {
         Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.forgotten_title, sinceText(sinceEndMs)), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.forgotten_title, sinceText(idleMs)), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text(stringResource(R.string.forgotten_body), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
                 Button(onClick = onCut, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.forgotten_cut), textAlign = TextAlign.Center) }
                 OutlinedButton(onClick = onKeepAll, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.forgotten_keep_all), textAlign = TextAlign.Center) }
-                Button(
-                    onClick = onDiscard, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer),
-                ) { Text(stringResource(R.string.discard), textAlign = TextAlign.Center) }
                 TextButton(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.forgotten_continue), textAlign = TextAlign.Center) }
             }
         }

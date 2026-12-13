@@ -174,6 +174,14 @@
     <string name="encourage_half">Tu es à la moitié, continue comme ça.</string>
     <string name="encourage_last_run">Dernière course, tu y es presque.</string>
     <string name="reminder_minutes">%d minutes</string>
+    <plurals name="voice_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="voice_seconds">
+        <item quantity="one">%d seconde</item>
+        <item quantity="other">%d secondes</item>
+    </plurals>
     <string name="notif_channel">Séance en cours</string>
     <string name="notif_alert_channel">Séance oubliée</string>
     <string name="notif_done_title">Séance terminée</string>
@@ -181,8 +189,8 @@
     <string name="nudge_title">Tu cours toujours ?</string>
     <string name="nudge_text">Ta séance est finie depuis %s. Appuie pour l\'enregistrer.</string>
     <string name="forgotten_title">Séance finie il y a %s</string>
-    <string name="forgotten_body">Tu as sûrement oublié de l\'arrêter. On garde la séance jusqu\'à la fin du plan ?</string>
-    <string name="forgotten_cut">Couper à la fin</string>
+    <string name="forgotten_body">Tu as sûrement oublié de l\'arrêter. On coupe au moment où tu as fini de courir ?</string>
+    <string name="forgotten_cut">Couper là</string>
     <string name="forgotten_keep_all">Tout garder</string>
     <string name="forgotten_continue">Je cours encore</string>
 
@@ -204,6 +212,8 @@
     <string name="kcal_gained">+%1$d kcal · encore %2$d avant le prochain rang</string>
 
     <string name="new_rank">Nouveau rang !</string>
+    <string name="rank_from">Tu étais %s</string>
+    <string name="week_average">En moyenne %s par semaine</string>
     <string name="how_was_it">Comment c\'était ?</string>
 
     <!-- history and detail -->
@@ -288,10 +298,28 @@
     <string name="watch_ready">openRun est installé, la montre est à portée</string>
     <string name="open_on_watch">Ouvrir sur la montre</string>
     <string name="open_on_watch_sub">« C\'est parti » lance la séance sur la montre, qui l\'enregistre</string>
-    <string name="on_watch_title">La séance tourne sur ta montre</string>
-    <string name="on_watch_body">Elle enregistre tout (GPS, cardio) et l\'enverra ici à la fin. Rien à faire sur le téléphone.</string>
+    <string name="on_watch_title">C\'est parti sur ta montre</string>
+    <string name="on_watch_tighten">Serre bien ta montre, un doigt au-dessus de l\'os du poignet : elle lira mieux ton cœur.</string>
+    <string name="on_watch_look">Regarde ta montre, elle attend peut-être une autorisation.</string>
+    <string name="on_watch_both">Suivre aussi sur le téléphone</string>
+    <string name="on_watch_both_sub">C\'est la même séance sur les deux écrans. La voix passe dans tes écouteurs.</string>
+    <string name="on_watch_only">Sur la montre seulement</string>
+    <string name="on_watch_waiting">La montre démarre…</string>
+    <string name="on_watch_failed_title">La montre ne répond pas</string>
+    <string name="on_your_watch">sur ta montre</string>
+    <string name="watch_away">Montre hors de portée. La séance continue dessus.</string>
+    <string name="watch_away_short">montre hors de portée</string>
+    <string name="unfollow">Ne plus suivre sur le téléphone</string>
+    <string name="heart_rate">Cardio</string>
+    <string name="sync_running">Synchronisation avec la montre…</string>
+    <string name="sync_up_to_date">Tout est à jour</string>
+    <string name="sync_away">Montre hors de portée</string>
+    <plurals name="sync_received">
+        <item quantity="one">%d séance reçue de la montre</item>
+        <item quantity="other">%d séances reçues de la montre</item>
+    </plurals>
     <string name="on_watch_phone">Courir avec le téléphone</string>
-    <string name="on_watch_failed">La montre n\'a pas répondu. Tu peux courir avec le téléphone.</string>
+    <string name="on_watch_failed">Elle est peut-être hors de portée. Tu peux lancer la séance sur le téléphone.</string>
     <string name="back_home">Retour à l\'accueil</string>
     <string name="section_about">À propos</string>
     <string name="about_version">openRun · version %s</string>

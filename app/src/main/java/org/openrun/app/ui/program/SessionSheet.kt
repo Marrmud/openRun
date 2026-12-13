@@ -1,5 +1,11 @@
 package org.openrun.app.ui.program
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -86,7 +92,10 @@ fun SessionSheet(program: Program, index: Int, onDismiss: () -> Unit, onStart: (
         }.collect { if (it && !gone) { gone = true; onDismiss() } }
     }
 
-    ModalBottomSheet(onDismissRequest = { if (!gone) { gone = true; onDismiss() } }, sheetState = sheetState, containerColor = MaterialTheme.colorScheme.surface) {
+    ModalBottomSheet(
+        onDismissRequest = { if (!gone) { gone = true; onDismiss() } }, sheetState = sheetState, containerColor = MaterialTheme.colorScheme.surface,
+        contentWindowInsets = { sheetInsets }, modifier = Modifier.padding(top = sheetTopGap()),
+    ) {
         Column {
             Box(Modifier.weight(1f, fill = false)) {
                 Column(
@@ -130,6 +139,16 @@ fun SessionSheet(program: Program, index: Int, onDismiss: () -> Unit, onStart: (
 }
 
 /**
+ * A sheet almost as tall as the screen reached under the status bar: it then made room for it at its top, so it grew,
+ * so it climbed, so it made more room... by itself for five seconds, fighting the finger that pulled it down (a session
+ * of week 3 is just that tall). So it stays below the status bar, and only makes room for the bar at the bottom.
+ */
+private val sheetInsets: WindowInsets @Composable get() = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
+
+@Composable
+private fun sheetTopGap() = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp
+
+/**
  * The bottom of a preview, always in sight: where this session is run, then "C'est parti". Choosing "Dehors" asks
  * Android for the position the first time (D32); on a no, the session stays on the treadmill and says why.
  */
@@ -156,7 +175,10 @@ fun FreeRunSheet(onDismiss: () -> Unit, onStart: (org.openrun.app.run.StartChoic
     val settings by app.settings.settings.collectAsState(initial = null)
     var treadmill by remember { mutableStateOf<Boolean?>(null) }
     val onTreadmill = treadmill ?: settings?.treadmill ?: true
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surface) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surface,
+        contentWindowInsets = { sheetInsets }, modifier = Modifier.padding(top = sheetTopGap()),
+    ) {
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             BrandTitle(stringResource(R.string.free_run))
             Text(stringResource(R.string.free_run_sub), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -57,6 +57,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val notificationsAsked = booleanPreferencesKey("notifications_asked")
         val age = intPreferencesKey("age")
         val openOnWatch = booleanPreferencesKey("open_on_watch")
+        val rankSeen = intPreferencesKey("rank_seen")
     }
 
     private inline fun <reified E : Enum<E>> Preferences.enum(key: Preferences.Key<String>, default: E): E =
@@ -91,6 +92,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             notificationsAsked = p[K.notificationsAsked] ?: d.notificationsAsked,
             age = p[K.age] ?: d.age,
             openOnWatch = p[K.openOnWatch] ?: d.openOnWatch,
+            rankSeen = p[K.rankSeen] ?: d.rankSeen,
         ).sanitized()
     }
 
@@ -122,5 +124,6 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         p[K.notificationsAsked] = s.notificationsAsked
         p[K.age] = s.age
         p[K.openOnWatch] = s.openOnWatch
+        p[K.rankSeen] = s.rankSeen
     }
 }
