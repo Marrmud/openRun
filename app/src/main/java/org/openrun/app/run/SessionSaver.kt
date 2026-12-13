@@ -15,6 +15,8 @@ data class SessionInput(
     val sessionIndex: Int?,
     val workout: Workout?,
     val startedWallMs: Long,
+    /** When this was read: the end of the session once it is saved, pauses included. */
+    val endedWallMs: Long,
     val activeMs: Long,
     val workoutFinished: Boolean,
     /** Where the session got to in its plan, skipped phases counting as covered. 0 for a free run. */
@@ -47,6 +49,7 @@ object SessionSaver {
         val completes = w != null && Cues.countsAsDone(i.positionMs, planned, i.workoutFinished)
         val run = RunEntity(
             startedAt = i.startedWallMs,
+            endedAt = i.endedWallMs,
             durationSec = (i.activeMs / 1000).toInt(),
             distanceM = i.distanceM,
             kcal = kcal(i),

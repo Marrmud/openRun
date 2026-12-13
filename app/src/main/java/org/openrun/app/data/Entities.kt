@@ -29,6 +29,8 @@ data class RunEntity(
     val source: String = "phone",
     /** Id of the session written to Health Connect, to never write it twice. */
     val healthConnectId: String? = null,
+    /** When it ended, pauses included (since 0.2.1); null before, only the active duration is known then. */
+    val endedAt: Long? = null,
 )
 
 @Entity(

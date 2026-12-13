@@ -65,7 +65,7 @@ class WatchInbox(private val app: OpenRunApp) {
             return false
         }
         val run = RunEntity(
-            startedAt = r.startedAt, durationSec = r.durationSec, distanceM = r.distanceM, kcal = r.kcal, kcalFromWatch = r.kcalFromWatch,
+            startedAt = r.startedAt, endedAt = r.endedAt, durationSec = r.durationSec, distanceM = r.distanceM, kcal = r.kcal, kcalFromWatch = r.kcalFromWatch,
             programId = r.programId, sessionIndex = r.sessionIndex, treadmill = r.treadmill, feeling = r.feeling,
             avgHr = r.avgHr, maxHr = r.maxHr, source = "watch",
         )

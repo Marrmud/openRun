@@ -25,6 +25,17 @@ class HealthExportTest {
         assertEquals(121_001L, e)
     }
 
+    @Test fun aTreadmillSessionWithPausesEndsWhenItReallyEnded() {
+        // 60 s of active time, 30 s of pause, and no GPS to tell
+        assertEquals(91_000L, HealthExport.window(1_000, 60, emptyList(), endedAtMs = 91_000).second)
+    }
+
+    @Test fun anEndThatMakesNoSenseIsNotBelieved() {
+        // the clock of the device was set back during the session
+        assertEquals(61_000L, HealthExport.window(1_000, 60, emptyList(), endedAtMs = 20_000).second)
+        assertEquals(70_001L, HealthExport.window(1_000, 60, listOf(p(70_000)), endedAtMs = 65_000).second)
+    }
+
     @Test fun everyRoutePointEndsUpStrictlyBeforeTheEnd() {
         // the bug of 2026-11-15: a fix right on the end of the session made Health Connect refuse it (and the app crash)
         val pts = listOf(p(2_000), p(60_000), p(121_000))

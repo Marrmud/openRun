@@ -40,7 +40,7 @@ data class Checkpoint(
         val acc = TrackAccumulator().also { a -> points.forEach { a.add(it) } }
         return SessionInput(
             programId = if (workout != null) programId else null, sessionIndex = if (workout != null) sessionIndex else null,
-            workout = workout, startedWallMs = startedWallMs, activeMs = activeMs, workoutFinished = workoutFinished,
+            workout = workout, startedWallMs = startedWallMs, endedWallMs = savedAtMs, activeMs = activeMs, workoutFinished = workoutFinished,
             positionMs = positionMs, phaseSecMs = phaseSecMs, phaseDistM = phaseDistM,
             points = points, altitudes = altitudes, gpsOn = gpsOn, weightKg = weightKg, distanceM = acc.distanceM,
         )

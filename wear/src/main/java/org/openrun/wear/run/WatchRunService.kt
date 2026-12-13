@@ -311,6 +311,7 @@ class WatchRunService : Service() {
                     .setIsAutoPauseAndResumeEnabled(w == null && !treadmill && settings.autoPause && caps.supportsAutoPauseAndResume)
                     .setIsGpsEnabled(!treadmill && DataType.LOCATION in wanted)
                     .build()
+                android.util.Log.i("openrun-watch", "this watch measures: ${caps.supportedDataTypes.map { it.name }.sorted()}")
                 android.util.Log.i("openrun-watch", "start ${exerciseType().name} gps=${!treadmill} types=${wanted.map { it.name }}")
                 exercise.startExerciseAsync(config).await()
                 exerciseStarted = true
@@ -538,7 +539,7 @@ class WatchRunService : Service() {
         val planned = (w?.totalSeconds ?: 0) * 1000L
         val position = w?.let { WorkoutRunner.elapsedMs(it, runState) } ?: 0L
         return RunPayload(
-            startedAt = startedWallMs, durationSec = (activeMs / 1000).toInt(), distanceM = distanceNow(),
+            startedAt = startedWallMs, endedAt = System.currentTimeMillis(), durationSec = (activeMs / 1000).toInt(), distanceM = distanceNow(),
             kcal = kcalNow(), kcalFromWatch = kcalTotal != null,
             programId = programId, sessionIndex = sessionIndex, treadmill = treadmill,
             completesSession = w != null && Cues.countsAsDone(position, planned, runState.finished),

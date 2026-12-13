@@ -72,12 +72,13 @@ class HealthConnectSync(private val context: Context, private val repo: RunRepos
         val c = client ?: return false
         val granted = grantedPermissions()
         val points = repo.points(run.id).map { TrackPoint(it.lat, it.lon, it.accuracyM, it.timeMs) }
-        val (startMs, endMs) = HealthExport.window(run.startedAt, run.durationSec, points)
+        val (startMs, endMs) = HealthExport.window(run.startedAt, run.durationSec, points, run.endedAt)
         val start = Instant.ofEpochMilli(startMs)
         val end = Instant.ofEpochMilli(endMs)
         val offset = ZoneId.systemDefault().rules.getOffset(start)
         val endOffset = ZoneId.systemDefault().rules.getOffset(end)
-        val device = Device(type = Device.TYPE_PHONE)
+        // what recorded it: Health then knows it is the same wrist as what the watch detected by itself
+        val device = Device(type = if (run.source == "watch") Device.TYPE_WATCH else Device.TYPE_PHONE)
         fun meta(part: String) = Metadata.activelyRecorded(device = device, clientRecordId = HealthExport.clientRecordId(run.id, part))
 
         val route = if (!run.treadmill && ROUTE in granted) {

@@ -369,7 +369,7 @@ class RunService : Service(), LocationListener {
         val w = workout
         return SessionInput(
             programId = programId, sessionIndex = sessionIndex, workout = w,
-            startedWallMs = startedWallMs, activeMs = activeMs, workoutFinished = w != null && runState.finished,
+            startedWallMs = startedWallMs, endedWallMs = System.currentTimeMillis(), activeMs = activeMs, workoutFinished = w != null && runState.finished,
             positionMs = w?.let { WorkoutRunner.elapsedMs(it, runState) } ?: 0L,
             phaseSecMs = if (copy) phaseSecMs.copyOf() else phaseSecMs,
             phaseDistM = if (copy) phaseDistM.copyOf() else phaseDistM,

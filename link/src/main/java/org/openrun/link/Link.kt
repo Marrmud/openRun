@@ -58,6 +58,8 @@ data class PointPayload(val lat: Double, val lon: Double, val accuracyM: Float, 
 /** A session recorded by the watch, as it travels to the phone. */
 data class RunPayload(
     val startedAt: Long,
+    /** When it ended, pauses included; null from a watch that does not say it yet. */
+    val endedAt: Long? = null,
     val durationSec: Int,
     val distanceM: Double,
     val kcal: Double,
@@ -152,6 +154,7 @@ object LinkCodec {
         put("kcal", r.kcal); put("kcalFromWatch", r.kcalFromWatch)
         r.programId?.let { put("programId", it) }; r.sessionIndex?.let { put("sessionIndex", it) }
         put("treadmill", r.treadmill); put("completesSession", r.completesSession)
+        r.endedAt?.let { put("endedAt", it) }
         r.feeling?.let { put("feeling", it) }; r.avgHr?.let { put("avgHr", it) }; r.maxHr?.let { put("maxHr", it) }
         put("phases", JSONArray().apply {
             r.phases.forEach { p -> put(JSONObject().apply { put("kind", p.kind); put("seconds", p.seconds); put("distanceM", p.distanceM); p.avgHr?.let { put("avgHr", it) } }) }
@@ -162,7 +165,7 @@ object LinkCodec {
         val o = JSONObject(json)
         val ph = o.optJSONArray("phases") ?: JSONArray()
         return RunPayload(
-            startedAt = o.getLong("startedAt"), durationSec = o.optInt("durationSec"), distanceM = o.optDouble("distanceM", 0.0),
+            startedAt = o.getLong("startedAt"), endedAt = if (o.has("endedAt")) o.getLong("endedAt") else null, durationSec = o.optInt("durationSec"), distanceM = o.optDouble("distanceM", 0.0),
             kcal = o.optDouble("kcal", 0.0), kcalFromWatch = o.optBoolean("kcalFromWatch"),
             programId = o.optString("programId").takeIf { it.isNotEmpty() },
             sessionIndex = if (o.has("sessionIndex")) o.getInt("sessionIndex") else null,
