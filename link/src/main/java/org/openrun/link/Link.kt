@@ -3,6 +3,8 @@ package org.openrun.link
 import org.json.JSONArray
 import org.json.JSONObject
 import org.openrun.core.AppSettings
+import org.openrun.core.LiveCommand
+import org.openrun.core.LiveSession
 
 /**
  * The Data Layer addresses and capabilities. The watch app and the phone app have the same application id and the
@@ -20,6 +22,15 @@ object LinkPaths {
     /** Phone → watch: open a session on the watch (D53), through RemoteActivityHelper. */
     const val START_SCHEME = "openrun"
     const val START_HOST = "start"
+    /** Watch → phone: the session running on the watch (D56). One item, replaced at each event and every 30 s. */
+    const val LIVE = "/live"
+    /** Watch → phone that follows: the same, as a message, every few seconds. */
+    const val MSG_LIVE = "/live/now"
+    /** Phone → watch: what was touched on the phone while following (a [org.openrun.core.LiveCommand]). */
+    const val MSG_COMMAND = "/live/command"
+    /** Phone → watch: send again what is waiting. The watch answers on [MSG_SYNC_REPLY] with how many sessions. */
+    const val MSG_SYNC = "/sync"
+    const val MSG_SYNC_REPLY = "/sync/reply"
 
     fun runPath(startedAt: Long) = "$RUN_PREFIX$startedAt"
 }
@@ -30,7 +41,14 @@ data class WatchState(
     val done: Map<String, Set<Int>> = emptyMap(),
     val totalKcal: Double = 0.0,
     val updatedAt: Long = 0,
+    /** The last watch sessions the phone has kept, by start, with how they felt (0: not said). */
+    val received: Map<Long, Int> = emptyMap(),
+    /** A session runs on the phone alone: the watch says so instead of offering another one. */
+    val phoneRunning: Boolean = false,
 )
+
+/** A command of the phone, for the session that started at [startedAt] (a late one never touches the next session). */
+data class CommandPayload(val command: LiveCommand, val startedAt: Long, val phase: Int = 0)
 
 /** One phase of a session recorded by the watch. */
 data class PhasePayload(val kind: String, val seconds: Int, val distanceM: Double, val avgHr: Int?)
@@ -69,6 +87,8 @@ object LinkCodec {
         put("done", JSONObject().apply { s.done.forEach { (k, v) -> put(k, JSONArray(v.sorted())) } })
         put("totalKcal", s.totalKcal)
         put("updatedAt", s.updatedAt)
+        put("received", JSONObject().apply { s.received.forEach { (k, v) -> put(k.toString(), v) } })
+        put("phoneRunning", s.phoneRunning)
     }.toString()
 
     fun stateFromJson(json: String): WatchState {
@@ -88,8 +108,43 @@ object LinkCodec {
         ).sanitized()
         val done = mutableMapOf<String, Set<Int>>()
         o.optJSONObject("done")?.let { dj -> dj.keys().forEach { k -> val a = dj.getJSONArray(k); done[k] = (0 until a.length()).map { a.getInt(it) }.toSet() } }
-        return WatchState(settings, done, o.optDouble("totalKcal", 0.0), o.optLong("updatedAt", 0))
+        val received = mutableMapOf<Long, Int>()
+        o.optJSONObject("received")?.let { r -> r.keys().forEach { k -> k.toLongOrNull()?.let { received[it] = r.optInt(k) } } }
+        return WatchState(settings, done, o.optDouble("totalKcal", 0.0), o.optLong("updatedAt", 0), received, o.optBoolean("phoneRunning"))
     }
+
+    fun liveToJson(s: LiveSession): String = JSONObject().apply {
+        put("startedAt", s.startedAt); s.programId?.let { put("programId", it) }; s.sessionIndex?.let { put("sessionIndex", it) }
+        put("sw", s.skipWarmup); put("sc", s.skipCooldown); put("treadmill", s.treadmill)
+        put("phase", s.phaseIndex); put("phaseMs", s.phaseElapsedMs); put("finished", s.finished)
+        put("activeMs", s.activeMs); put("paused", s.paused); put("distanceM", s.distanceM); put("kcal", s.kcal)
+        s.paceSecPerKm?.takeIf { it.isFinite() }?.let { put("pace", it) }; s.hr?.let { put("hr", it) }; s.idleMs?.let { put("idleMs", it) }
+        put("gps", s.gpsReady); put("sentAt", s.sentAtMs); put("ended", s.ended); put("saved", s.saved)
+    }.toString()
+
+    fun liveFromJson(json: String): LiveSession {
+        val o = JSONObject(json)
+        return LiveSession(
+            startedAt = o.getLong("startedAt"), programId = o.optString("programId").takeIf { it.isNotEmpty() },
+            sessionIndex = if (o.has("sessionIndex")) o.getInt("sessionIndex") else null,
+            skipWarmup = o.optBoolean("sw"), skipCooldown = o.optBoolean("sc"), treadmill = o.optBoolean("treadmill", true),
+            phaseIndex = o.optInt("phase"), phaseElapsedMs = o.optLong("phaseMs"), finished = o.optBoolean("finished"),
+            activeMs = o.optLong("activeMs"), paused = o.optBoolean("paused"), distanceM = o.optDouble("distanceM", 0.0),
+            paceSecPerKm = if (o.has("pace")) o.getDouble("pace") else null, hr = if (o.has("hr")) o.getInt("hr") else null,
+            kcal = o.optDouble("kcal", 0.0), gpsReady = o.optBoolean("gps"), idleMs = if (o.has("idleMs")) o.getLong("idleMs") else null,
+            sentAtMs = o.optLong("sentAt"), ended = o.optBoolean("ended"), saved = o.optBoolean("saved"),
+        )
+    }
+
+    fun commandToBytes(c: CommandPayload): ByteArray =
+        JSONObject().put("command", c.command.name).put("startedAt", c.startedAt).put("phase", c.phase).toString().toByteArray()
+
+    /** Null for a command of a newer version. */
+    fun commandFromBytes(bytes: ByteArray): CommandPayload? = runCatching {
+        val o = JSONObject(String(bytes))
+        val command = LiveCommand.entries.firstOrNull { it.name == o.optString("command") } ?: return null
+        CommandPayload(command, o.optLong("startedAt"), o.optInt("phase"))
+    }.getOrNull()
 
     /** The session without its track (the track goes in an asset: a long run is too big for a data item). */
     fun runToJson(r: RunPayload): String = JSONObject().apply {

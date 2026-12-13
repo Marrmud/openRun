@@ -23,4 +23,15 @@ class WatchSyncTest {
         assertTrue(WatchSync.alreadyKept(1_700_000_000_400, listOf(1_700_000_000_000)))
         assertFalse(WatchSync.alreadyKept(1_700_000_005_000, listOf(1_700_000_000_000)))
     }
+
+    @Test fun theWatchLetsGoOfWhatThePhoneKept() {
+        val received = mapOf(5_000L to 0, 9_000L to 4)
+        assertTrue(WatchSync.canLetGo(5_400, null, received))
+        assertFalse(WatchSync.canLetGo(7_000, null, received))
+    }
+
+    @Test fun aFeelingThePhoneLacksKeepsTheSessionWaiting() {
+        assertFalse(WatchSync.canLetGo(5_000, 3, mapOf(5_000L to 0)))
+        assertTrue(WatchSync.canLetGo(5_000, 3, mapOf(5_000L to 3)))
+    }
 }

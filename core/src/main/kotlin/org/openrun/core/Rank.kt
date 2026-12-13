@@ -14,9 +14,22 @@ data class Rank(
     val progress: Float,
 ) {
     val kcalToNext: Int get() = kcalPerDivision - kcalInDivision
+
+    /** Where it stands on the whole ladder, from 0 (Fer III) up. */
+    val step: Int get() = tier.ordinal * 3 + (3 - division)
 }
 
+/** A rank just reached, with the one left behind, for the animation. */
+data class Promotion(val from: Rank, val to: Rank)
+
 object Ranks {
+    /** What to celebrate between the last rank shown and the one of today; null when nothing went up (D59). */
+    fun promotionSince(seenStep: Int, total: Double): Promotion? {
+        val now = forTotal(total)
+        if (seenStep < 0 || now.step <= seenStep) return null
+        return Promotion(forTotal(seenStep * KCAL_PER_DIVISION.toDouble()), now)
+    }
+
     /** The new rank when a session moved the total past a division boundary, else null. */
     fun promotion(beforeKcal: Double, afterKcal: Double, kcalPerDivision: Int = KCAL_PER_DIVISION): Rank? {
         val before = forTotal(beforeKcal, kcalPerDivision)

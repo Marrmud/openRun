@@ -1,6 +1,7 @@
 package org.openrun.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
 
@@ -29,34 +30,38 @@ class WeeksTest {
     }
 
     @Test fun noRunsNoStreak() {
-        assertEquals(0, Weeks.streak(emptyList(), 3, sunday))
+        assertEquals(0, Weeks.streak(emptyList(), sunday))
+    }
+
+    @Test fun oneSessionKeepsTheWeek() {
+        assertEquals(3, Weeks.streak(listOf(d(6), d(13), d(15), d(17), d(25)), sunday))
     }
 
     @Test fun theWeekInProgressNeverBreaksTheStreak() {
-        // last week met the goal (3), this week has only 1 so far
-        val runs = listOf(d(12), d(14), d(17), d(19))
-        assertEquals(1, Weeks.streak(runs, 3, sunday))
+        // nothing yet this week: the two before still count
+        assertEquals(2, Weeks.streak(listOf(d(6), d(13)), sunday))
     }
 
-    @Test fun theWeekInProgressAddsOnceTheGoalIsMet() {
-        val runs = listOf(d(12), d(14), d(17), d(19), d(22), d(24))
-        assertEquals(2, Weeks.streak(runs, 3, sunday))
+    @Test fun aWeekWithoutASessionBreaksIt() {
+        assertEquals(1, Weeks.streak(listOf(d(5), d(7), d(22)), sunday))
     }
 
-    @Test fun aMissedWeekBreaksIt() {
-        // two weeks ago ok, last week only 2, this week 3
-        val runs = listOf(d(5), d(7), d(10), d(14), d(17), d(19), d(22), d(24))
-        assertEquals(1, Weeks.streak(runs, 3, sunday))
+    @Test fun theStreakCrossesTheNewYear() {
+        val runs = listOf(LocalDate.of(2026, 12, 23), LocalDate.of(2026, 12, 31), LocalDate.of(2027, 1, 5))
+        assertEquals(3, Weeks.streak(runs, LocalDate.of(2027, 1, 6)))
     }
 
-    @Test fun aRestDayInsideAWeekChangesNothing() {
-        // 3 runs bunched at the start of the week still count the same
-        assertEquals(1, Weeks.streak(listOf(d(19), d(20), d(21)), 3, sunday))
+    @Test fun theAverageLooksAtFullWeeksOnly() {
+        // 12-18: three, 5-11: two; the single run of this week is left out, and the weeks before the first run too
+        assertEquals(2.5, Weeks.averagePerWeek(listOf(d(5), d(7), d(12), d(14), d(17), d(19)), sunday)!!, 1e-9)
     }
 
-    @Test fun theGoalIsConfigurable() {
-        val runs = listOf(d(12), d(19))
-        assertEquals(2, Weeks.streak(runs, 1, sunday))
-        assertEquals(0, Weeks.streak(runs, 2, sunday))
+    @Test fun anEmptyWeekCountsInTheAverage() {
+        assertEquals(1.0, Weeks.averagePerWeek(listOf(d(5), d(7)), sunday)!!, 1e-9)
+    }
+
+    @Test fun noAverageBeforeAFullWeek() {
+        assertNull(Weeks.averagePerWeek(emptyList(), sunday))
+        assertNull(Weeks.averagePerWeek(listOf(d(20), d(22)), sunday))
     }
 }

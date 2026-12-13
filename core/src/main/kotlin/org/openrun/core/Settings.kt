@@ -44,6 +44,8 @@ data class AppSettings(
     val age: Int = 35,
     /** "C'est parti" on the phone opens the session on the watch when openRun is there (D53). */
     val openOnWatch: Boolean = true,
+    /** The last rank shown, as a step of the ladder, so a new one is celebrated once, wherever it was earned (D59). */
+    val rankSeen: Int = -1,
 ) {
     /** The "with your music" setting only means something when something is played over it. */
     val playsSound: Boolean get() = voice || beeps

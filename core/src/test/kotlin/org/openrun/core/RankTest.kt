@@ -1,6 +1,7 @@
 package org.openrun.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class RankTest {
@@ -55,5 +56,22 @@ class RankTest {
         val r = Ranks.forTotal(250.0, kcalPerDivision = 500)
         assertEquals(0.5f, r.progress, 0.0001f)
         assertEquals(RankTier.BRONZE, Ranks.forTotal(1500.0, kcalPerDivision = 500).tier)
+    }
+
+    @Test fun everyStepOfTheLadderIsOneHigher() {
+        val steps = (0..20).map { Ranks.forTotal(it * 1000.0).step }
+        assertEquals((0..17).toList() + listOf(17, 17, 17), steps)
+    }
+
+    @Test fun aRankReachedWhileAwayIsCelebratedOnce() {
+        val p = Ranks.promotionSince(seenStep = 1, total = 3100.0)!!
+        assertEquals(1, p.from.step)
+        assertEquals(RankTier.BRONZE, p.to.tier)
+        assertNull(Ranks.promotionSince(seenStep = 3, total = 3100.0))
+    }
+
+    @Test fun nothingIsCelebratedOnTheFirstLaunchNorGoingDown() {
+        assertNull(Ranks.promotionSince(seenStep = -1, total = 5000.0))
+        assertNull(Ranks.promotionSince(seenStep = 5, total = 1000.0))
     }
 }

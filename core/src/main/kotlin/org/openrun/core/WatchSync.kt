@@ -17,4 +17,13 @@ object WatchSync {
      */
     fun alreadyKept(startedAtMs: Long, keptWatchStarts: Collection<Long>): Boolean =
         keptWatchStarts.any { it / 1000 == startedAtMs / 1000 }
+
+    /**
+     * Whether the watch can let a waiting session go. [received]: what the phone says it has kept, by start (to the
+     * second), with how it felt (0: not said). A feeling chosen on the watch that the phone lacks still has to travel.
+     */
+    fun canLetGo(startedAtMs: Long, feeling: Int?, received: Map<Long, Int>): Boolean {
+        val kept = received.entries.firstOrNull { it.key / 1000 == startedAtMs / 1000 } ?: return false
+        return feeling == null || kept.value != 0
+    }
 }
