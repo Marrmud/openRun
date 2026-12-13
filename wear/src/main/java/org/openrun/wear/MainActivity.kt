@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
     private val ambient = mutableStateOf(false)
     private val ambientCallback = object : AmbientLifecycleObserver.AmbientLifecycleCallback {
         override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) { ambient.value = true }
-        override fun onExitAmbient() { ambient.value = false }
+        override fun onExitAmbient() { ambient.value = false; lastTouch.value++ }
         override fun onUpdateAmbient() {}
     }
 
@@ -96,6 +96,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** Any touch or turn of the crown keeps the run screen lit a little longer. */
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        lastTouch.value++
+    }
+
+    companion object {
+        val lastTouch = MutableStateFlow(0)
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -125,6 +125,8 @@ fun HomeScreen(onPreview: (String, Int) -> Unit, onPick: (String) -> Unit, onFre
     val progress = active?.let { store.progress(it) }
     WList {
         item { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { MascotBadge(30.dp); Title(stringResource(R.string.app_name), 16, W.mint) } }
+        // a session runs on the phone alone: another one here would be a second one
+        if (state.phoneRunning) item { WChip(stringResource(R.string.on_phone), stringResource(R.string.on_phone_sub), Icons.Rounded.Smartphone, outline = W.run) {} }
         if (active != null && progress?.currentIndex != null) {
             val program = Programs.byId(active)
             val i = progress.currentIndex!!

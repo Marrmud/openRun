@@ -35,9 +35,14 @@ data class WatchRunState(
     val kcal: Double,
     val paused: Boolean,
     val workoutFinished: Boolean,
+    /** How long ago the plan ended (the extra time). */
     val sinceEndMs: Long?,
+    /** How long the runner has been still past the end of the plan; 0 while they still run (D57). */
+    val idleMs: Long?,
     /** The phase just entered, for the full-screen announcement (D50); null after two seconds. */
     val announced: PhaseKind?,
+    /** The very first announcement of the session: it also says to tighten the watch. */
+    val firstAnnounce: Boolean = false,
 )
 
 /** The one session of the watch. */

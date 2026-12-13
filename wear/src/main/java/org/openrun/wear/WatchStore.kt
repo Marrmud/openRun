@@ -92,6 +92,12 @@ class WatchStore(context: Context) {
         _pending.value = readPending()
     }
 
+    /** Lets go of the sessions the phone says it has (D51), see [WatchSync.canLetGo]. */
+    fun dropReceived() {
+        val received = _state.value.received
+        _pending.value.filter { WatchSync.canLetGo(it.startedAt, it.feeling, received) }.forEach { removePending(it.startedAt) }
+    }
+
     /** How it felt, chosen on the summary: the session is sent again with it (same item, so no double). */
     fun setFeeling(context: Context, run: RunPayload, feeling: Int) {
         // the phone may have received the session already: it then only takes the feeling from this second sending

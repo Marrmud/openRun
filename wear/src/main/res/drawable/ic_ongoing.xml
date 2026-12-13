@@ -1,41 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The mascot alone, filling its frame: the bubble of an ongoing session on the watch face (D55). Same paths as
-     ic_launcher_monochrome, scaled up so the mascot is recognisable at the size of the bubble. -->
+<!-- The mascot simplified for very small sizes, filling its frame: the bubble of an ongoing session on the watch face (D55). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <group
-        android:pivotX="0"
-        android:pivotY="0"
-        android:scaleX="1.25"
-        android:scaleY="1.25"
-        android:translateX="-5.25"
-        android:translateY="-13.5">
-        <path
-            android:pathData="M13,45L20,45M9,55L19,55M13,65L20,65"
-            android:fillColor="#00000000"
-            android:strokeColor="#000000"
-            android:strokeWidth="5"
-            android:strokeLineCap="round" />
+    android:viewportWidth="60"
+    android:viewportHeight="60">
+    <group android:scaleX="0.97" android:scaleY="0.97" android:translateX="-26.26" android:translateY="-22.38">
         <path
             android:pathData="M82,54A24,24 0 1 1 58,30"
             android:fillColor="#00000000"
-            android:strokeColor="#000000"
+            android:strokeColor="#FFFFFF"
             android:strokeWidth="12"
             android:strokeLineCap="round" />
         <path
-            android:pathData="M68.47,37.03a6.5,6.5 0 1,0 13.0,0a6.5,6.5 0 1,0 -13.0,0z"
-            android:fillColor="#000000" />
+            android:pathData="M68.07,37.03a6.9,6.9 0 1,0 13.8,0a6.9,6.9 0 1,0 -13.8,0z"
+            android:fillColor="#FFFFFF" />
         <path
-            android:pathData="M50.90,52.30a2.6,2.6 0 1,0 5.2,0a2.6,2.6 0 1,0 -5.2,0z"
-            android:fillColor="#000000" />
+            android:pathData="M47.60,52.00a3.7,3.7 0 1,0 7.4,0a3.7,3.7 0 1,0 -7.4,0z"
+            android:fillColor="#FFFFFF" />
         <path
-            android:pathData="M62.90,52.30a2.6,2.6 0 1,0 5.2,0a2.6,2.6 0 1,0 -5.2,0z"
-            android:fillColor="#000000" />
+            android:pathData="M61.00,52.00a3.7,3.7 0 1,0 7.4,0a3.7,3.7 0 1,0 -7.4,0z"
+            android:fillColor="#FFFFFF" />
         <path
-            android:pathData="M54.6,58.6Q58,63.6 61.4,58.6z"
-            android:fillColor="#000000" />
+            android:pathData="M51.6,59.4Q58,68.4 64.4,59.4z"
+            android:fillColor="#FFFFFF"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="1.6"
+            android:strokeLineJoin="round" />
     </group>
 </vector>

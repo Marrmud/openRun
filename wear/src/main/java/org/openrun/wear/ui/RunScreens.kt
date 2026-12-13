@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +44,12 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Watch
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -53,7 +60,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -160,8 +166,12 @@ fun RunPager(s: WatchRunState) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var finishOpen by remember { mutableStateOf(false) }
     var forgottenDismissed by remember { mutableStateOf(false) }
-    val forgotten = Overrun.forgotten(s.sinceEndMs)
-    fun save() { if (forgotten) forgottenDismissed = false else WatchControl.save(context) }
+    // a session left open long after the runner stopped (D44, D57): finishing it asks one thing, cut it there or keep it all
+    val forgotten = Overrun.forgotten(s.idleMs)
+    LaunchedEffect(forgotten) { if (!forgotten) forgottenDismissed = false }
+    var askCut by remember { mutableStateOf(false) }
+    fun save() { if (forgotten) askCut = true else WatchControl.save(context) }
+    KeepAwake(s)
 
     var locked by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(W.bg)) {
@@ -182,9 +192,9 @@ fun RunPager(s: WatchRunState) {
             s, onSave = { finishOpen = false; save() }, onDiscard = { finishOpen = false; WatchControl.discard(context) },
             onContinue = { finishOpen = false; scope.launch { pager.animateScrollToPage(1) } },
         )
-        if (forgotten && !forgottenDismissed) ForgottenDialog(
-            s.sinceEndMs ?: 0, onCut = { WatchControl.saveAtEnd(context) }, onKeepAll = { WatchControl.save(context) },
-            onDiscard = { WatchControl.discard(context) }, onContinue = { forgottenDismissed = true },
+        if (forgotten && (askCut || !forgottenDismissed)) ForgottenDialog(
+            s.idleMs ?: 0, onCut = { WatchControl.saveAtEnd(context) }, onKeepAll = { WatchControl.save(context) },
+            onContinue = { askCut = false; forgottenDismissed = true },
         )
     }
 }
@@ -217,29 +227,119 @@ private fun PhasePill(s: WatchRunState) {
     }
 }
 
+/**
+ * The screen stays lit half a minute after a touch, a raised wrist or a new phase, instead of the few seconds of the
+ * system; then it dims to its always-on look, which keeps the battery (D57).
+ */
+@Composable
+private fun KeepAwake(s: WatchRunState) {
+    val activity = androidx.activity.compose.LocalActivity.current ?: return
+    val touched by org.openrun.wear.MainActivity.lastTouch.collectAsState()
+    LaunchedEffect(touched, s.phaseIndex, s.workoutFinished, s.paused) {
+        activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        kotlinx.coroutines.delay(30_000)
+        activity.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { activity.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
+}
+
+/**
+ * The plan is over (D57). The session goes on by itself as extra time, so there is nothing to decide while running:
+ * the extra time counts up, and a bar to slide ends it. Sliding, not tapping: a sleeve or a drop never ends a session.
+ */
+@Composable
+private fun DonePage(s: WatchRunState, onSave: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Icon(Icons.Rounded.Flag, null, Modifier.size(16.dp), tint = W.walk)
+            Text(stringResource(R.string.session_done).uppercase(), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = W.walk, letterSpacing = 0.6.sp, maxLines = 1)
+        }
+        Text("+" + clock(s.sinceEndMs ?: 0), fontSize = 44.sp, fontWeight = FontWeight.Black, color = W.on, style = tnum, maxLines = 1, softWrap = false)
+        Small(stringResource(if (s.idleMs == 0L) R.string.extra_running else R.string.extra_still))
+        Row(Modifier.padding(top = 2.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            HeartRate(s.hr, size = 14)
+            if (s.distanceM > 0) Text("${km(s.distanceM)} km", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = W.on, style = tnum)
+        }
+        SlideToFinish(onSave)
+    }
+}
+
+/**
+ * The bar to slide: the yellow round with the flag, chevrons that run ahead of it to show the way, and the bar that
+ * fills up behind. Let go before the end and it springs back; at the end it buzzes and the summary opens.
+ */
+@Composable
+fun SlideToFinish(onDone: () -> Unit, modifier: Modifier = Modifier) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    var x by remember { mutableStateOf(0f) }
+    var done by remember { mutableStateOf(false) }
+    val finish by androidx.compose.runtime.rememberUpdatedState(onDone)
+    val label = stringResource(R.string.slide_to_finish)
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        // the swipe of the system (back) starts at the edge too: here the finger belongs to the bar
+        modifier.systemGestureExclusion().fillMaxWidth().height(52.dp).clip(RoundedCornerShape(26.dp)).background(W.walkC)
+            // a screen reader cannot slide: it gets a plain action
+            .semantics { contentDescription = label; onClick(label) { finish(); true } },
+    ) {
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val thumb = 46.dp
+        val max = with(density) { (maxWidth - thumb - 6.dp).toPx() }.coerceAtLeast(1f)
+        val gone = (x / max).coerceIn(0f, 1f)
+        Box(Modifier.width(with(density) { x.toDp() } + thumb + 6.dp).height(52.dp).clip(RoundedCornerShape(26.dp)).background(W.walk.copy(alpha = 0.25f + 0.55f * gone)))
+        Row(Modifier.align(Alignment.Center).padding(start = 40.dp).graphicsLayer { alpha = 1f - gone * 1.6f }, verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.finish), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = W.walk, maxLines = 1)
+            val t = rememberInfiniteTransition(label = "way")
+            val wave by t.animateFloat(0f, 3f, infiniteRepeatable(tween(1200, easing = androidx.compose.animation.core.LinearEasing)), label = "wave")
+            repeat(3) { i ->
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight, null,
+                    Modifier.size(16.dp).graphicsLayer { alpha = (1f - kotlin.math.abs(wave - i - 0.5f)).coerceIn(0.2f, 1f) }, tint = W.walk,
+                )
+            }
+        }
+        Box(
+            Modifier.align(Alignment.CenterStart).padding(3.dp).graphicsLayer { translationX = x }.size(thumb).clip(CircleShape).background(W.walk)
+                .pointerInput(max) {
+                    fun release() { if (!done) scope.launch { androidx.compose.animation.core.animate(x, 0f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.6f)) { v, _ -> x = v } } }
+                    detectHorizontalDragGestures(onDragEnd = { release() }, onDragCancel = { release() }) { change, delta ->
+                        change.consume()
+                        if (done) return@detectHorizontalDragGestures
+                        x = (x + delta).coerceIn(0f, max)
+                        if (x >= max * 0.94f) {
+                            done = true; x = max
+                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                            finish()
+                            // forgotten: the question may be dismissed, and the bar must work again
+                            scope.launch { kotlinx.coroutines.delay(600); done = false; release() }
+                        }
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) { Icon(if (done) Icons.Rounded.Check else Icons.Rounded.Flag, null, Modifier.size(22.dp), tint = W.ink) }
+    }
+}
+
 /** The page in the middle: the phase, the clock of the interval, huge, the heart rate (D50). */
 @Composable
 fun FocusPage(s: WatchRunState, onSave: () -> Unit) {
     val free = s.workout == null
+    if (s.workoutFinished) { DonePage(s, onSave); return }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         // centred, kept inside the round: nothing reaches the ring or the time
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 34.dp)) {
             PhasePill(s)
-            if (s.workoutFinished) {
-                Text(clock(s.elapsedMs), fontSize = 40.sp, fontWeight = FontWeight.Black, color = W.on, style = tnum, modifier = Modifier.padding(top = 6.dp))
-                Small("${km(s.distanceM)} km")
-                val t = rememberInfiniteTransition(label = "pulse")
-                val k by t.animateFloat(1f, 1.06f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "k")
-                GoPill(stringResource(R.string.see_summary), Icons.Rounded.Check, onSave, Modifier.padding(top = 8.dp).scale(k))
-            } else {
-                val shown = clock(if (free) s.elapsedMs else s.leftMs)
-                Text(
-                    shown, fontSize = if (shown.length > 5) 44.sp else 60.sp, fontWeight = FontWeight.Black,
-                    color = if (s.paused) Color(0xFFC9D4D1) else W.on, style = tnum, maxLines = 1, softWrap = false,
-                )
-                HeartRate(s.hr, gps = if (s.gpsWanted) s.gpsReady else null)
-                if (free) Small("${km(s.distanceM)} km")
-            }
+            val shown = clock(if (free) s.elapsedMs else s.leftMs)
+            Text(
+                shown, fontSize = if (shown.length > 5) 44.sp else 60.sp, fontWeight = FontWeight.Black,
+                color = if (s.paused) Color(0xFFC9D4D1) else W.on, style = tnum, maxLines = 1, softWrap = false,
+            )
+            HeartRate(s.hr, gps = if (s.gpsWanted) s.gpsReady else null)
+            if (free) Small("${km(s.distanceM)} km")
         }
     }
 }
@@ -372,6 +472,13 @@ fun PhaseAnnounce(kind: PhaseKind, s: WatchRunState) {
         Icon(look.icon, null, Modifier.size(52.dp), tint = fg)
         Title(phaseName(kind), 30, fg)
         Text(duration((s.phaseMs / 1000).toInt()), fontSize = 34.sp, fontWeight = FontWeight.Black, color = fg, style = tnum)
+        // once, with the first phase whatever it is: a loose watch reads the heart badly
+        if (s.firstAnnounce) Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            val t = rememberInfiniteTransition(label = "strap")
+            val k by t.animateFloat(1.18f, 0.92f, infiniteRepeatable(tween(650), RepeatMode.Reverse), label = "k")
+            Icon(Icons.Rounded.Watch, null, Modifier.size(18.dp).graphicsLayer { scaleX = k }, tint = fg)
+            Text(stringResource(R.string.tighten), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = fg)
+        }
     }
 }
 
@@ -379,9 +486,9 @@ fun PhaseAnnounce(kind: PhaseKind, s: WatchRunState) {
 @Composable
 fun AmbientRun(s: WatchRunState) {
     Column(Modifier.fillMaxSize().background(Color.Black), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text(phaseName(s.phase?.kind).uppercase(), fontSize = 12.sp, color = Color(0xFF7A8A86), fontWeight = FontWeight.Bold)
+        Text((if (s.workoutFinished) stringResource(R.string.session_done) else phaseName(s.phase?.kind)).uppercase(), fontSize = 12.sp, color = Color(0xFF7A8A86), fontWeight = FontWeight.Bold)
         Text(
-            clock(if (s.workout == null) s.elapsedMs else s.leftMs), fontSize = 56.sp, fontWeight = FontWeight.Black, color = Color(0xFFCFD8D5),
+            if (s.workoutFinished) "+" + clock(s.sinceEndMs ?: 0) else clock(if (s.workout == null) s.elapsedMs else s.leftMs), fontSize = 56.sp, fontWeight = FontWeight.Black, color = Color(0xFFCFD8D5),
             style = TextStyle(fontFeatureSettings = "tnum", drawStyle = Stroke(width = 2f)),
         )
         Text("${s.hr ?: "--"} bpm · ${km(s.distanceM)} km", fontSize = 12.sp, color = Color(0xFF7A8A86))
@@ -415,14 +522,14 @@ fun FinishDialog(s: WatchRunState, onSave: () -> Unit, onDiscard: () -> Unit, on
     DialogButton(stringResource(R.string.keep_running), onContinue, Color.Transparent, W.mint)
 }
 
-/** The plan ended long ago (D44): cut at its end, keep it all, or throw it away. */
+/** Still for long past the plan (D44, D57): one question, cut where the runner stopped (the likely one) or keep it all. */
 @Composable
-fun ForgottenDialog(sinceEndMs: Long, onCut: () -> Unit, onKeepAll: () -> Unit, onDiscard: () -> Unit, onContinue: () -> Unit) = DialogBox {
+fun ForgottenDialog(idleMs: Long, onCut: () -> Unit, onKeepAll: () -> Unit, onContinue: () -> Unit) = DialogBox {
     Title(stringResource(R.string.forgotten_title), 16)
-    Small(stringResource(R.string.forgotten_body, (sinceEndMs / 60_000).toInt()))
+    Text(stringResource(R.string.forgotten_body, (idleMs / 60_000).toInt()), fontSize = 12.sp, color = W.onV, textAlign = TextAlign.Center)
     DialogButton(stringResource(R.string.forgotten_cut), onCut, W.walk, W.ink)
     DialogButton(stringResource(R.string.forgotten_keep_all), onKeepAll)
-    DialogButton(stringResource(R.string.discard), onDiscard, W.errC, W.err)
+    DialogButton(stringResource(R.string.forgotten_continue), onContinue, Color.Transparent, W.mint)
 }
 
 // ---------------------------------------------------------------- after
@@ -455,6 +562,17 @@ fun SummaryScreen(onDone: () -> Unit) {
     val tiers = androidx.compose.ui.res.stringArrayResource(R.array.rank_tiers)
     val roman = androidx.compose.ui.res.stringArrayResource(R.array.rank_divisions)
     val captions = androidx.compose.ui.res.stringArrayResource(R.array.feelings)
+    // read once: while the phone takes the session in, the total goes down and up again for a moment
+    val total = remember(run.startedAt) { store.totalKcal() }
+    val promotion = remember(run.startedAt) {
+        Ranks.promotion(total - run.kcal, total)?.let { org.openrun.core.Promotion(Ranks.forTotal(total - run.kcal), it) }
+    }
+    var celebrate by remember { mutableStateOf(promotion != null) }
+    fun name(r: org.openrun.core.Rank) = "${tiers[r.tier.ordinal]} ${roman[r.division - 1]}"
+    if (celebrate && promotion != null) {
+        RankUp(promotion, ::name) { celebrate = false }
+        return
+    }
     WList {
         item { MascotOnLight(Mood.HAPPY, 52.dp) }
         item { Title(stringResource(R.string.well_done), 22) }
@@ -465,10 +583,12 @@ fun SummaryScreen(onDone: () -> Unit) {
             }
         }
         item {
-            val rank = Ranks.forTotal(store.totalKcal())
+            val rank = Ranks.forTotal(total)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 RankBadge(rank.tier, 26.dp)
-                Small(stringResource(R.string.rank_line, run.kcal.toInt(), "${tiers[rank.tier.ordinal]} ${roman[rank.division - 1]}", rank.kcalToNext))
+                // the next one, the goal; at the very top there is none
+                val next = Ranks.forTotal((rank.step + 1) * Ranks.KCAL_PER_DIVISION.toDouble())
+                Small(if (next.step > rank.step) stringResource(R.string.rank_line, run.kcal.toInt(), name(next), rank.kcalToNext) else stringResource(R.string.rank_top, run.kcal.toInt(), name(rank)))
             }
         }
         item { Spacer(Modifier.height(10.dp)) }
@@ -498,3 +618,41 @@ private fun SyncLine(text: String, ok: Boolean) {
     }
 }
 
+/**
+ * A new rank (D59): the badge left behind shrinks away, the new one lands with a burst and a buzz. A few seconds, or a
+ * tap, then the summary.
+ */
+@Composable
+fun RankUp(p: org.openrun.core.Promotion, name: (org.openrun.core.Rank) -> String, onDone: () -> Unit) {
+    val context = LocalContext.current
+    val t = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(500)
+        launch { kotlinx.coroutines.delay(450); org.openrun.wear.run.WatchHaptics(context).celebrate(context.wearApp.store.settings()) }
+        t.animateTo(1f, tween(1400, easing = androidx.compose.animation.core.LinearEasing))
+        kotlinx.coroutines.delay(2200)
+        onDone()
+    }
+    val leaving = (t.value / 0.4f).coerceIn(0f, 1f)
+    val landing = androidx.compose.animation.core.EaseOutBack.transform(((t.value - 0.35f) / 0.4f).coerceIn(0f, 1f))
+    val burst = ((t.value - 0.45f) / 0.55f).coerceIn(0f, 1f)
+    Box(Modifier.fillMaxSize().background(W.bg).clickable(onClick = onDone), contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            if (burst > 0f) repeat(12) { i ->
+                val a = Math.toRadians(i * 30.0)
+                val from = size.minDimension * (0.2f + 0.16f * burst); val to = from + size.minDimension * 0.08f * (1f - burst * 0.5f)
+                val c = androidx.compose.ui.geometry.Offset(center.x, center.y - 22.dp.toPx())
+                fun at(r: Float) = androidx.compose.ui.geometry.Offset(c.x + r * kotlin.math.cos(a).toFloat(), c.y + r * kotlin.math.sin(a).toFloat())
+                drawLine(W.walk.copy(alpha = 1f - burst), at(from), at(to), 4.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.height(84.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.graphicsLayer { alpha = 1f - leaving; val k = 1f - 0.5f * leaving; scaleX = k; scaleY = k }) { RankBadge(p.from.tier, 70.dp) }
+                if (landing > 0f) Box(Modifier.graphicsLayer { scaleX = landing; scaleY = landing }) { RankBadge(p.to.tier, 78.dp) }
+            }
+            Text(stringResource(R.string.new_rank).uppercase(), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = W.walk, letterSpacing = 1.sp)
+            Title(name(if (t.value < 0.4f) p.from else p.to), 24)
+        }
+    }
+}

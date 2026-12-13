@@ -35,7 +35,6 @@
     <string name="phase_run">Course</string>
     <string name="phase_walk">Marche</string>
     <string name="phase_cooldown">Retour au calme</string>
-    <string name="next_is">Ensuite : %1$s · %2$s</string>
     <string name="session_done">Séance terminée</string>
     <string name="paused">En pause</string>
 
@@ -61,11 +60,18 @@
     <string name="save">Enregistrer</string>
     <string name="discard">Supprimer</string>
     <string name="keep_running">Continuer</string>
-    <string name="see_summary">Voir le bilan</string>
+    <string name="slide_to_finish">Glisser pour terminer la séance</string>
+    <string name="extra_running">en plus, ça continue</string>
+    <string name="extra_still">depuis la fin</string>
+    <string name="tighten">Serre bien ta montre</string>
+    <string name="on_phone">Séance en cours</string>
+    <string name="on_phone_sub">sur ton téléphone</string>
+    <string name="new_rank">Nouveau rang</string>
     <string name="forgotten_title">Tu cours toujours ?</string>
-    <string name="forgotten_body">Séance finie il y a %d min</string>
-    <string name="forgotten_cut">Couper à la fin</string>
+    <string name="forgotten_body">Tu ne cours plus depuis %d min. On coupe la séance là ?</string>
+    <string name="forgotten_cut">Couper là</string>
     <string name="forgotten_keep_all">Tout garder</string>
+    <string name="forgotten_continue">Je cours encore</string>
 
     <string name="well_done">Bien joué !</string>
     <string name="duration">durée</string>
@@ -77,6 +83,7 @@
     <string name="ok">Terminé</string>
     <string name="cancel">Annuler</string>
     <string name="lock">Verrouiller l\'écran</string>
+    <string name="rank_top">+%1$d kcal · %2$s</string>
     <string name="rank_line">+%1$d kcal · %2$s dans %3$d</string>
     <string-array name="rank_tiers">
         <item>Fer</item><item>Bronze</item><item>Argent</item><item>Or</item><item>Platine</item><item>Diamant</item>

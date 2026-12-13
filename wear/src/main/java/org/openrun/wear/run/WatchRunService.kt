@@ -23,6 +23,8 @@ import androidx.health.services.client.data.ExerciseUpdate
 import androidx.health.services.client.data.LocationAvailability
 import androidx.health.services.client.data.WarmUpConfig
 import androidx.wear.ongoing.OngoingActivity
+import com.google.android.gms.wearable.MessageClient
+import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -35,6 +37,9 @@ import kotlinx.coroutines.launch
 import org.openrun.core.AppSettings
 import org.openrun.core.Calories
 import org.openrun.core.Cues
+import org.openrun.core.Extra
+import org.openrun.core.LiveCommand
+import org.openrun.core.LiveSession
 import org.openrun.core.HeartZones
 import org.openrun.core.Overrun
 import org.openrun.core.PhaseKind
@@ -46,6 +51,9 @@ import org.openrun.core.TrackAccumulator
 import org.openrun.core.TrackPoint
 import org.openrun.core.Workout
 import org.openrun.core.WorkoutRunner
+import org.openrun.link.CommandPayload
+import org.openrun.link.LinkCodec
+import org.openrun.link.LinkPaths
 import org.openrun.link.PhasePayload
 import org.openrun.link.PointPayload
 import org.openrun.link.RunPayload
@@ -84,6 +92,10 @@ class WatchRunService : Service() {
         private const val NOTIFICATION_ID = 1
         private const val ALERT_ID = 2
         private const val ANNOUNCE_MS = 2_000L
+        /** The first one stays longer: it also reminds to tighten the watch. */
+        private const val FIRST_ANNOUNCE_MS = 3_500L
+        /** A reading of the steps or the speed older than this says nothing any more. */
+        private const val MOTION_VALID_MS = 10_000L
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -99,6 +111,10 @@ class WatchRunService : Service() {
     private var programId: String? = null
     private var sessionIndex: Int? = null
     private var treadmill = true
+    private var skipWarmup = false
+    private var skipCooldown = false
+    /** Where the session was before the phone jumped to a phase of the timeline, for « Annuler ». */
+    private var beforeJump: RunState? = null
     private var runState = RunState()
     private var preparing = false
     private var running = false
@@ -113,6 +129,7 @@ class WatchRunService : Service() {
     private var lastCheckpointAt = 0L
     private var announced: PhaseKind? = null
     private var announcedAt = 0L
+    private var firstAnnounce = false
 
     // what Health Services measures
     private var gpsReady = false
@@ -129,10 +146,21 @@ class WatchRunService : Service() {
     private var phaseHrSum = LongArray(1)
     private var phaseHrCount = IntArray(1)
 
-    // the end of the plan (D44)
-    private var endedAt: Long? = null
+    // past the end of the plan (D44, D57): still running or not, and the session as it was when the runner stopped
+    private var extra: Extra? = null
     private var atEnd: RunPayload? = null
-    private var lastSinceEnd: Long? = null
+    private var lastIdle: Long? = null
+    private var wasRunning = false
+    private var stepsPerMinute: Long? = null
+    private var speedMps: Double? = null
+    private var motionAt = 0L
+
+    // the phone (D56): the session is told to it, and what is touched there comes back
+    private lateinit var live: LivePublisher
+    private var lastHeartbeatAt = 0L
+    private val commands = MessageClient.OnMessageReceivedListener { m ->
+        if (m.path == LinkPaths.MSG_COMMAND) LinkCodec.commandFromBytes(m.data)?.let { c -> scope.launch { obey(c, m.sourceNodeId) } }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -141,8 +169,8 @@ class WatchRunService : Service() {
             ACTION_PREPARE -> if (!preparing && !running) prepare(intent)
             ACTION_GO -> if (preparing) go()
             ACTION_CANCEL -> if (preparing) stopAll()
-            ACTION_PAUSE -> if (running && !paused) { paused = true; scope.launch { runCatching { exercise.pauseExerciseAsync().await() } }; publish() }
-            ACTION_RESUME -> if (running && paused) { paused = false; lastTickAt = SystemClock.elapsedRealtime(); scope.launch { runCatching { exercise.resumeExerciseAsync().await() } }; publish() }
+            ACTION_PAUSE -> pause()
+            ACTION_RESUME -> resume()
             ACTION_NEXT -> if (running) move { WorkoutRunner.next(it, runState) }
             ACTION_PREVIOUS -> if (running) move { WorkoutRunner.previous(it, runState) }
             ACTION_SAVE -> if (running) finish(save = true)
@@ -150,6 +178,58 @@ class WatchRunService : Service() {
             ACTION_DISCARD -> if (running || preparing) finish(save = false)
         }
         return START_NOT_STICKY
+    }
+
+    private fun pause() {
+        if (!running || paused) return
+        paused = true
+        scope.launch { runCatching { exercise.pauseExerciseAsync().await() } }
+        publish(); tellPhone()
+    }
+
+    private fun resume() {
+        if (!running || !paused) return
+        paused = false
+        lastTickAt = SystemClock.elapsedRealtime()
+        scope.launch { runCatching { exercise.resumeExerciseAsync().await() } }
+        publish(); tellPhone()
+    }
+
+    /** What was touched on the phone that follows this session does here exactly what it does on the watch (D56). */
+    private fun obey(c: CommandPayload, node: String) {
+        if (!running || c.startedAt != startedWallMs) return
+        when (c.command) {
+            LiveCommand.FOLLOW -> { live.follow(node); tellPhone() }
+            LiveCommand.UNFOLLOW -> live.unfollow()
+            LiveCommand.PAUSE -> pause()
+            LiveCommand.RESUME -> resume()
+            LiveCommand.NEXT -> move { WorkoutRunner.next(it, runState) }
+            LiveCommand.PREVIOUS -> move { WorkoutRunner.previous(it, runState) }
+            LiveCommand.RESTART -> move { WorkoutRunner.restartPhase(it, runState) }
+            LiveCommand.TO_START -> move { WorkoutRunner.toStart(it) }
+            LiveCommand.GO_TO -> { beforeJump = runState; move { WorkoutRunner.goTo(it, c.phase) } }
+            LiveCommand.UNDO_GO_TO -> beforeJump?.let { back -> beforeJump = null; move { Step(back, listOf(back.phaseIndex)) } }
+            LiveCommand.SAVE -> finish(save = true)
+            LiveCommand.SAVE_AT_END -> finish(save = true, cutAtEnd = true)
+            LiveCommand.DISCARD -> finish(save = false)
+        }
+    }
+
+    /** The session as the phone follows it. */
+    private fun liveNow(ended: Boolean = false, saved: Boolean = false) = LiveSession(
+        startedAt = startedWallMs, programId = programId, sessionIndex = sessionIndex, skipWarmup = skipWarmup, skipCooldown = skipCooldown,
+        treadmill = treadmill, phaseIndex = runState.phaseIndex, phaseElapsedMs = runState.elapsedMs, finished = runState.finished,
+        activeMs = activeMs, paused = paused || autoPaused, distanceM = distanceNow(),
+        paceSecPerKm = if (!treadmill && distanceNow() > 50) Track.paceSecPerKm(distanceNow(), activeMs / 1000.0) else null,
+        hr = hr, kcal = kcalNow(), gpsReady = !treadmill && gpsReady, idleMs = extra?.idleMs(SystemClock.elapsedRealtime()),
+        sentAtMs = System.currentTimeMillis(), ended = ended, saved = saved,
+    )
+
+    /** Something happened: the phone hears it now, whether it follows or not. */
+    private fun tellPhone() {
+        if (!running) return
+        lastHeartbeatAt = SystemClock.elapsedRealtime()
+        live.event(liveNow())
     }
 
     // ---------- lifecycle ----------
@@ -161,10 +241,10 @@ class WatchRunService : Service() {
         programId = intent.getStringExtra(EXTRA_PROGRAM)?.takeIf { it.isNotEmpty() }
         sessionIndex = if (programId != null) intent.getIntExtra(EXTRA_INDEX, 0) else null
         val program = programId?.let { id -> Programs.all.firstOrNull { it.id == id } }
-        val sw = intent.getBooleanExtra(EXTRA_SKIP_WARMUP, false)
-        val sc = intent.getBooleanExtra(EXTRA_SKIP_COOLDOWN, false)
+        skipWarmup = intent.getBooleanExtra(EXTRA_SKIP_WARMUP, false)
+        skipCooldown = intent.getBooleanExtra(EXTRA_SKIP_COOLDOWN, false)
         workout = program?.sessions?.getOrNull(sessionIndex ?: 0)?.let { w ->
-            w.let { if (sw) it.withoutWarmup() else it }.let { if (sc) it.withoutCooldown() else it }
+            w.let { if (skipWarmup) it.withoutWarmup() else it }.let { if (skipCooldown) it.withoutCooldown() else it }
         }
         if (program == null) { programId = null; sessionIndex = null }
         // one slot per phase from now on: the "Prêt" screen already shows the session (calories included), so these
@@ -172,6 +252,8 @@ class WatchRunService : Service() {
         allocatePhases()
         treadmill = intent.getBooleanExtra(EXTRA_TREADMILL, settings.treadmill) ||
             checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+        live = LivePublisher(this, wearApp.scope)
+        runCatching { Wearable.getMessageClient(this).addListener(commands) }
         haptics = WatchHaptics(this)
         voice = WatchVoice(this)
         exercise.setUpdateCallback(callback)
@@ -219,6 +301,8 @@ class WatchRunService : Service() {
                 val caps = exercise.getCapabilitiesAsync().await().getExerciseTypeCapabilities(exerciseType())
                 val wanted = buildSet<DataType<*, *>> {
                     add(DataType.HEART_RATE_BPM); add(DataType.CALORIES_TOTAL); add(DataType.DISTANCE_TOTAL)
+                    // to know, past the end of the plan, whether the runner still runs (D57)
+                    add(DataType.STEPS_PER_MINUTE); add(DataType.SPEED)
                     if (!treadmill) add(DataType.LOCATION)
                 }.filter { it in caps.supportedDataTypes }.toSet()
                 val config = ExerciseConfig.builder(exerciseType())
@@ -232,14 +316,16 @@ class WatchRunService : Service() {
                 exerciseStarted = true
             }.onFailure { android.util.Log.e("openrun-watch", "exercise did not start", it) }
         }
-        if (w != null) announcePhase(0) else voice?.say(getString(R.string.voice_go), settings)
+        if (w != null) { announcePhase(0); firstAnnounce = true } else voice?.say(getString(R.string.voice_go), settings)
         publish()
+        tellPhone()
     }
 
     private fun stopAll() {
         preparing = false
         running = false
         ticker?.cancel()
+        runCatching { Wearable.getMessageClient(this).removeListener(commands) }
         scope.launch { runCatching { exercise.clearUpdateCallbackAsync(callback).await() } }
         if (exerciseStarted) scope.launch { runCatching { exercise.endExerciseAsync().await() } }
         exerciseStarted = false
@@ -252,6 +338,7 @@ class WatchRunService : Service() {
     }
 
     override fun onDestroy() {
+        if (running) live.event(liveNow(ended = true))
         if (running || preparing) stopAll()
         scope.cancel()
         super.onDestroy()
@@ -276,6 +363,8 @@ class WatchRunService : Service() {
                 if (running && total > distanceTotal) { if (!paused) phaseDistM[phaseNow()] += total - distanceTotal; distanceTotal = total }
             }
             m.getData(DataType.CALORIES_TOTAL)?.total?.let { kcalTotal = it }
+            m.getData(DataType.STEPS_PER_MINUTE).lastOrNull()?.value?.let { stepsPerMinute = it; motionAt = SystemClock.elapsedRealtime() }
+            m.getData(DataType.SPEED).lastOrNull()?.value?.let { speedMps = it; motionAt = SystemClock.elapsedRealtime() }
             val boot = Instant.ofEpochMilli(System.currentTimeMillis() - SystemClock.elapsedRealtime())
             m.getData(DataType.LOCATION).forEach { p ->
                 if (!gpsReady) android.util.Log.i("openrun-watch", "first GPS point")
@@ -310,7 +399,7 @@ class WatchRunService : Service() {
 
     private fun tick() {
         val now = SystemClock.elapsedRealtime()
-        if (announced != null && now - announcedAt > ANNOUNCE_MS) announced = null
+        if (announced != null && now - announcedAt > (if (firstAnnounce) FIRST_ANNOUNCE_MS else ANNOUNCE_MS)) { announced = null; firstAnnounce = false }
         if (running) {
             val delta = (now - lastTickAt).coerceAtLeast(0)
             lastTickAt = now
@@ -325,15 +414,33 @@ class WatchRunService : Service() {
                     runState = step.state
                     step.entered.forEach { announcePhase(it) }
                     if (runState.finished) { announceEnd(); markEnd() }
+                    if (step.entered.isNotEmpty() || runState.finished) tellPhone()
                     else if (step.entered.isEmpty() && settings.countdown && Cues.countdownCrossed(prevLeft, WorkoutRunner.leftMs(w, runState)).isNotEmpty()) haptics?.tick(settings)
                 }
             }
-            val sinceEnd = Overrun.sinceEnd(endedAt, now)
-            if (Overrun.nudgeCrossed(lastSinceEnd, sinceEnd)) nudge(sinceEnd!!)
-            lastSinceEnd = sinceEnd
+            extraTime(now)
+            live.figures(now) { liveNow() }
+            if (now - lastHeartbeatAt >= LiveSession.HEARTBEAT_MS) tellPhone()
             if (now - lastCheckpointAt >= 15_000) { lastCheckpointAt = now; wearApp.store.writeCheckpoint(payload()) }
         }
         publish()
+    }
+
+    /**
+     * Past the end of the plan (D57): someone still running is left alone and the session goes on; once still, they are
+     * reminded to finish it, and the session is remembered as it was then, to cut it there if it was forgotten.
+     */
+    private fun extraTime(now: Long) {
+        val before = extra ?: return
+        val fresh = now - motionAt < MOTION_VALID_MS
+        val runs = !paused && fresh && Overrun.isRunning(stepsPerMinute, speedMps)
+        val x = before.seen(runs, now)
+        extra = x
+        if (wasRunning && !runs) atEnd = payload()
+        wasRunning = runs
+        val idle = x.idleMs(now)
+        if (Overrun.nudgeCrossed(lastIdle, idle)) nudge(idle)
+        lastIdle = idle
     }
 
     private fun tickDelayMs(): Long {
@@ -350,7 +457,7 @@ class WatchRunService : Service() {
     private fun announcePhase(index: Int) {
         val w = workout ?: return
         val p = w.phases[index]
-        announced = p.kind; announcedAt = SystemClock.elapsedRealtime()
+        announced = p.kind; announcedAt = SystemClock.elapsedRealtime(); firstAnnounce = false
         haptics?.phase(p.kind, settings)
         val m = p.seconds / 60; val s = p.seconds % 60
         val dur = if (s == 0) resources.getQuantityString(R.plurals.voice_minutes, m, m) else getString(R.string.voice_min_sec, m, s)
@@ -367,21 +474,23 @@ class WatchRunService : Service() {
         val step = change(w)
         runState = step.state
         step.entered.forEach { announcePhase(it) }
-        if (runState.finished) { if (endedAt == null) announceEnd(); markEnd() } else { endedAt = null; atEnd = null; lastSinceEnd = null }
-        publish()
+        if (runState.finished) { if (extra == null) announceEnd(); markEnd() } else { extra = null; atEnd = null; lastIdle = null; wasRunning = false }
+        publish(); tellPhone()
     }
 
     private fun markEnd() {
-        if (endedAt != null) return
-        endedAt = SystemClock.elapsedRealtime()
+        if (extra != null) return
+        extra = Extra(SystemClock.elapsedRealtime())
         atEnd = payload()
     }
 
-    private fun nudge(sinceEndMs: Long) {
+    private fun nudge(idleMs: Long) {
         haptics?.nudge(settings)
-        val m = (sinceEndMs / 60_000).toInt()
+        // the first ones are only felt; a session really forgotten is also written
+        if (!Overrun.forgotten(idleMs)) return
+        val m = (idleMs / 60_000).toInt()
         val n = NotificationCompat.Builder(this, ALERT_CHANNEL)
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setSmallIcon(R.drawable.ic_ongoing)
             .setContentTitle(getString(R.string.nudge_title))
             .setContentText(getString(R.string.nudge_text, m))
             .setAutoCancel(true).setContentIntent(openApp())
@@ -410,8 +519,9 @@ class WatchRunService : Service() {
             hr = hr, hrZone = HeartZones.zone(hr, HeartZones.maxHr(settings.age)),
             kcal = kcalNow(),
             paused = paused || autoPaused, workoutFinished = w != null && runState.finished,
-            sinceEndMs = Overrun.sinceEnd(endedAt, SystemClock.elapsedRealtime()),
-            announced = announced,
+            sinceEndMs = Overrun.since(extra?.endedAt, SystemClock.elapsedRealtime()),
+            idleMs = extra?.idleMs(SystemClock.elapsedRealtime()),
+            announced = announced, firstAnnounce = firstAnnounce,
         )
     }
 
@@ -449,8 +559,10 @@ class WatchRunService : Service() {
         if (save && running) {
             store.addPending(run)
             WatchSession.finished.value = run
-            wearApp.scope.launch { WatchSender.send(this@WatchRunService, run) }
+            wearApp.scope.launch { WatchSender.send(applicationContext, run) }
         }
+        // the phone hears the end right away, and whether a summary is coming
+        if (running) live.event(liveNow(ended = true, saved = save))
         store.clearCheckpoint()
         stopAll()
     }
@@ -465,7 +577,7 @@ class WatchRunService : Service() {
         nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.notif_channel), NotificationManager.IMPORTANCE_DEFAULT).apply { setSound(null, null); enableVibration(false) })
         nm.createNotificationChannel(NotificationChannel(ALERT_CHANNEL, getString(R.string.notif_alert_channel), NotificationManager.IMPORTANCE_HIGH))
         val builder = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setSmallIcon(R.drawable.ic_ongoing)
             .setContentTitle(getString(R.string.app_name))
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setOngoing(true).setOnlyAlertOnce(true)

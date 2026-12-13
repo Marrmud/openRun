@@ -66,7 +66,9 @@ object W {
     val ink = Color(0xFF0B2A25)
 }
 
-val Fredoka = FontFamily(Font(R.font.fredoka, FontWeight.SemiBold))
+// a variable font: without its weight spelled out it is drawn at its thinnest
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+val Fredoka = FontFamily(Font(R.font.fredoka, FontWeight.SemiBold, variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(600))))
 
 data class PhaseLook(val main: Color, val container: Color, val on: Color, val icon: ImageVector)
 

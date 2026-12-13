@@ -5,7 +5,10 @@ import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.os.Build
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
+import android.os.Vibrator
 import android.os.VibratorManager
 import android.speech.tts.TextToSpeech
 import org.openrun.core.AppSettings
@@ -15,27 +18,36 @@ import org.openrun.core.VibrationIntensity
 import java.util.Locale
 
 /**
- * Vibrations, one pattern per phase so it is felt without looking (D50): running = three short, walking = two long,
- * warm-up and cool-down = one, the end = one very long. The 3, 2, 1 are three light ticks.
+ * Vibrations, made to be felt while running and never taken for a notification (D57). The 3, 2, 1 are each a double
+ * buzz; the phase that starts is one long buzz, followed by its signature so it is known without looking (D50):
+ * running = three short, walking = two long, warm-up and cool-down = nothing more.
  */
 class WatchHaptics(context: Context) {
-    private val vibrator = (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+    private val vibrator: Vibrator = if (Build.VERSION.SDK_INT >= 31) (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+        else @Suppress("DEPRECATION") (context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator)
 
     private fun amp(s: AppSettings) = when (s.vibrationIntensity) { VibrationIntensity.LOW -> 110; VibrationIntensity.MEDIUM -> 190; VibrationIntensity.HIGH -> 255 }
 
     private fun play(s: AppSettings, timings: LongArray, on: Int) {
         if (!s.vibrateWatch) return
         val amps = IntArray(timings.size) { if (it % 2 == 1) on else 0 }
-        vibrator.vibrate(VibrationEffect.createWaveform(timings, amps, -1))
+        val effect = VibrationEffect.createWaveform(timings, amps, -1)
+        // as an alarm: "Ne pas déranger" and a screen that turns off must not swallow the cues of a session
+        if (Build.VERSION.SDK_INT >= 33) vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+        else @Suppress("DEPRECATION") vibrator.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
     }
 
     fun phase(kind: PhaseKind, s: AppSettings) = when (kind) {
-        PhaseKind.RUN -> play(s, longArrayOf(0, 120, 90, 120, 90, 120), amp(s))
-        PhaseKind.WALK -> play(s, longArrayOf(0, 380, 180, 380), amp(s))
-        PhaseKind.WARMUP, PhaseKind.COOLDOWN -> play(s, longArrayOf(0, 300), amp(s))
+        PhaseKind.RUN -> play(s, longArrayOf(0, 700, 220, 130, 90, 130, 90, 130), amp(s))
+        PhaseKind.WALK -> play(s, longArrayOf(0, 700, 220, 330, 160, 330), amp(s))
+        PhaseKind.WARMUP, PhaseKind.COOLDOWN -> play(s, longArrayOf(0, 700), amp(s))
     }
 
-    fun tick(s: AppSettings) = play(s, longArrayOf(0, 45), amp(s))
+    /** One digit of the 3, 2, 1: "bzz-bzz". */
+    fun tick(s: AppSettings) = play(s, longArrayOf(0, 110, 80, 110), amp(s))
+
+    /** A new rank (D59): quicker and quicker, then one long. */
+    fun celebrate(s: AppSettings) = play(s, longArrayOf(0, 80, 140, 80, 100, 80, 60, 80, 60, 600), amp(s))
     fun end(s: AppSettings) = play(s, longArrayOf(0, 900), amp(s))
     fun nudge(s: AppSettings) = play(s, longArrayOf(0, 500, 250, 500), 255)
 }
