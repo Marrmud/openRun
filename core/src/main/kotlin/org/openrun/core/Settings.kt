@@ -40,6 +40,10 @@ data class AppSettings(
     val healthConnect: Boolean = false,
     /** The notification permission was asked once, at the first session; it is never asked again (D34). */
     val notificationsAsked: Boolean = false,
+    /** For the heart rate zones (D54): the maximum is estimated from it. */
+    val age: Int = 35,
+    /** "C'est parti" on the phone opens the session on the watch when openRun is there (D53). */
+    val openOnWatch: Boolean = true,
 ) {
     /** The "with your music" setting only means something when something is played over it. */
     val playsSound: Boolean get() = voice || beeps
@@ -63,5 +67,6 @@ data class AppSettings(
         beepVolume = beepVolume.coerceIn(0f, 1f),
         weightKg = weightKg.coerceIn(30.0, 250.0),
         weeklyGoal = weeklyGoal.coerceIn(1, 7),
+        age = age.coerceIn(10, 100),
     )
 }

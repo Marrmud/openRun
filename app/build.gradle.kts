@@ -67,6 +67,10 @@ room {
 
 dependencies {
     implementation(project(":core"))
+    // the watch (D51 to D55): what both apps say to each other, and opening a session on the watch
+    implementation(project(":link"))
+    implementation(libs.androidx.wear.remote.interactions)
+    implementation(libs.kotlinx.coroutines.guava)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)

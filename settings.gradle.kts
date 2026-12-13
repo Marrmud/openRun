@@ -27,3 +27,7 @@ include(":spike")
 include(":core")
 // The app itself. T2 adds its storage (Room) and settings (DataStore); the screens come in T3.
 include(":app")
+// What the watch and the phone say to each other (Wear OS Data Layer): shared by both apps.
+include(":link")
+// The watch app (Wear OS): runs on its own, hands its sessions to the phone (D51).
+include(":wear")

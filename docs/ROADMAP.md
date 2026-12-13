@@ -11,7 +11,7 @@ Principe: petites tranches testables, la logique d'abord (`core/` pur + tests), 
 | 3. Course (téléphone) | Foreground service GPS, minuteur d'intervalles, audio (voix, bips, vibrations, modes musique), écrans Focus/Chronologie/Complet | Une séance C25K faisable en vrai |
 | 4. Parcours et historique | Point de départ libre, accueil, historique, fin de séance + XP | MVP téléphone |
 | 5. Santé | Écriture Health Connect | Séance visible dans Google Health |
-| 6. Montre | Enregistrement autonome `ExerciseClient`, sync téléphone | MVP montre (Pixel Watch 4) |
+| 6. Montre | Appli Wear OS autonome (Health Services, vibrations, voix Bluetooth, tuile, zones cardio), synchro avec le téléphone (D50 à D55): **écrite et compilée**, à éprouver sur la Pixel Watch | MVP montre (Pixel Watch 4) |
 | 6bis. Permissions en contexte | GPS optionnel (désactivé par défaut, position demandée en choisissant « Dehors »), notification demandée au premier départ: **fait** (D49). Écran d'introduction et batterie: plus tard | Aucune autorisation demandée sans que l'utilisateur ait activé la fonction |
 | 6ter. Ordre choisi (2026-11-26) | Montre, puis la v1, puis une **refonte de l'appli** sur certains points (avec l'écran d'introduction), une fois le C25K de l'auteur terminé | |
 | 7. v1 | Constructeur de séances, calendrier, plans par objectif, adaptatif, zones/VDOT, export | Appli complète |

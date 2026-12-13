@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- lets the phone find the watches where openRun is installed -->
+    <string-array name="android_wear_capabilities">
+        <item>openrun_watch</item>
+    </string-array>
+</resources>

@@ -63,6 +63,9 @@ private object Routes {
     const val SETTINGS = "settings"
     const val RUN = "run?programId={programId}&index={index}&skipWarmup={skipWarmup}&skipCooldown={skipCooldown}&treadmill={treadmill}"
 
+    /** The session opened on the watch (D53): the phone waits, without recording. */
+    const val ON_WATCH = "onwatch?programId={programId}&index={index}&skipWarmup={skipWarmup}&skipCooldown={skipCooldown}&treadmill={treadmill}"
+
     const val SUMMARY = "summary/{runId}"
     const val DETAIL = "detail/{runId}"
 
@@ -72,6 +75,7 @@ private object Routes {
     fun program(id: String) = "program/$id"
     fun run(programId: String?, index: Int, c: org.openrun.app.run.StartChoice = org.openrun.app.run.StartChoice()) =
         "run?programId=${programId ?: ""}&index=$index&skipWarmup=${c.skipWarmup}&skipCooldown=${c.skipCooldown}&treadmill=${c.treadmill ?: ""}"
+    fun onWatch(programId: String?, index: Int, c: org.openrun.app.run.StartChoice) = "onwatch" + run(programId, index, c).removePrefix("run")
 }
 
 // Going forward, the new screen slides in a little from the right while it fades in; going back (button or gesture),
@@ -118,8 +122,21 @@ fun AppNav() {
     // one session at a time: starting another while one runs asks to go back to it instead
     var busy by remember { androidx.compose.runtime.mutableStateOf(false) }
     fun resumeRun() { live?.let { nav.navigate(Routes.run(it.programId, it.sessionIndex ?: 0)) } }
+    // the watch asked for the settings (openrun://settings)
+    val openSettings by org.openrun.app.MainActivity.openSettings.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(openSettings) {
+        if (openSettings) { org.openrun.app.MainActivity.openSettings.value = false; nav.navigate(Routes.SETTINGS) }
+    }
+    val appSettings by app.settings.settings.collectAsState(initial = null)
+    val watchNode by app.watch.watch.collectAsState()
     fun startRun(programId: String?, index: Int, choice: org.openrun.app.run.StartChoice) {
-        if (org.openrun.app.run.RunSession.isActive) busy = true else nav.navigate(Routes.run(programId, index, choice))
+        when {
+            org.openrun.app.run.RunSession.isActive -> busy = true
+            // a watch with openRun in reach, and "Ouvrir sur la montre" on: the watch records (D53)
+            appSettings?.openOnWatch == true && watchNode != null ->
+                nav.navigate(Routes.onWatch(programId, index, choice.copy(treadmill = choice.treadmill ?: appSettings?.treadmill)))
+            else -> nav.navigate(Routes.run(programId, index, choice))
+        }
     }
     if (busy) androidx.compose.material3.AlertDialog(
         onDismissRequest = { busy = false },
@@ -287,6 +304,28 @@ fun AppNav() {
                     ),
                     onSaved = { id -> nav.navigate(Routes.summary(id)) { popUpTo(Routes.HOME) } },
                     onClose = { nav.popBackStack(Routes.HOME, inclusive = false) },
+                )
+            }
+            screen(
+                Routes.ON_WATCH,
+                arguments = listOf(
+                    navArgument("programId") { type = NavType.StringType; defaultValue = "" },
+                    navArgument("index") { type = NavType.IntType; defaultValue = 0 },
+                    navArgument("skipWarmup") { type = NavType.BoolType; defaultValue = false },
+                    navArgument("skipCooldown") { type = NavType.BoolType; defaultValue = false },
+                    navArgument("treadmill") { type = NavType.StringType; defaultValue = "" },
+                ),
+            ) { entry ->
+                val a = entry.arguments
+                val programId = a?.getString("programId")?.takeIf { it.isNotEmpty() }
+                val index = a?.getInt("index") ?: 0
+                val choice = org.openrun.app.run.StartChoice(
+                    a?.getBoolean("skipWarmup") ?: false, a?.getBoolean("skipCooldown") ?: false, a?.getString("treadmill")?.toBooleanStrictOrNull(),
+                )
+                org.openrun.app.ui.run.OnWatchScreen(
+                    programId, index, choice,
+                    onPhone = { nav.navigate(Routes.run(programId, index, choice)) { popUpTo(Routes.HOME) } },
+                    onHome = { nav.popBackStack(Routes.HOME, inclusive = false) },
                 )
             }
             screen(Routes.SUMMARY, arguments = listOf(navArgument("runId") { type = NavType.LongType })) { entry ->

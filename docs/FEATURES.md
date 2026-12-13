@@ -88,10 +88,17 @@ Le périmètre précis du MVP, qui fait foi, est dans [MVP.md](MVP.md). « MVP m
 
 | Fonction | Palier |
 |---|---|
-| Enregistrement autonome sans téléphone | MVP montre |
-| Séance guidée par vibrations/voix depuis la montre | MVP montre |
-| Complications / tuile "séance du jour" | v1 montre |
-| Synchronisation vers le téléphone, écriture Health Connect | MVP montre |
+| Enregistrement autonome sans téléphone (Health Services: GPS, cardio, distance, calories) (D51) | Fait, à tester |
+| Séance guidée par vibrations (une par phase) et voix dans les écouteurs Bluetooth (D50, D52) | Fait, à tester |
+| Course au centre, pause / arrêt à gauche, aperçu à droite; heure en haut; arc avec son rond (D50) | Fait, à tester |
+| Écran au repos (always-on), activité en cours avec la mascotte dans la bulle du cadran (D55) | Fait, à tester |
+| Tuile « Séance du jour » (D55) | Fait, à tester |
+| Zones cardio (5 zones, FC max selon l'âge) (D54) | Fait, à tester |
+| La montre avance seule dans le programme; synchro quand le téléphone revient, sans doublon (D51) | Fait, à tester |
+| Réglages hérités du téléphone (D52) | Fait, à tester |
+| « Ouvrir sur la montre » depuis le téléphone (D53) | Fait, à tester |
+| Écriture Health Connect par le téléphone seul | Fait, à tester |
+| Miroir de la course sur le téléphone | Plus tard, selon l'usage |
 
 ## Autorisations et batterie (décisions D32 à D35)
 
@@ -143,6 +150,10 @@ Le périmètre précis du MVP, qui fait foi, est dans [MVP.md](MVP.md). « MVP m
 | **Doublon Health Connect avec la montre** | Vérifié le 2026-11-26: openRun écrit bien (titre, tracé); la Pixel Watch écrit aussi sa course détectée. Une seule séance par sortie quand on fera l'appli montre | Phase montre |
 | **Raccourcir une séance depuis l'historique** | Dans le détail, couper la fin d'une séance enregistrée trop longue (temps, distance, tracé) | v1 |
 | **Export / import des données** | Sauvegarde complète en JSON et tracés en GPX, par le sélecteur de fichiers d'Android (Drive, dossier… au choix de l'utilisateur). Pas de synchro automatique avec un compte (D3, D9) | v1 |
+| **Animations et interface de la synchro montre** | L'auteur a des idées: à revoir ensemble | Après les premiers essais montre |
+| **Montre: look à reprendre** | Départ et GPS comme l'appli Exercice de la Pixel Watch; léger effet de réduction en haut et en bas des listes au défilement (écran rond, à garder compatible avec d'autres montres); bilan à embellir (mascotte au lieu des émojis) | Avec le design montre |
+| **Montre: arc autour de l'écran et « Ensuite »** | Retirés pour l'instant (pas au point): l'arc de l'intervalle en calque sur les trois pages avec son rond, et la phase suivante sous le chrono. À redessiner ensemble | Avec le design montre |
+| **Montre: plus de données** | Cadence, foulée, dénivelé de Health Services, à afficher en course et dans le bilan | Après la v1 montre |
 | **Conseils plus concrets** | Les conseils de semaine sont trop génériques (« 2 pas inspi, 2 pas expi »): à retravailler avec la page Guide | v1 |
 
 ## Paramètres

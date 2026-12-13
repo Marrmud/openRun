@@ -30,6 +30,10 @@ interface RunDao {
     @Query("UPDATE run SET healthConnectId = :hcId WHERE id = :id") suspend fun setHealthConnectId(id: Long, hcId: String?)
 
     @Query("DELETE FROM run WHERE id = :id") suspend fun delete(id: Long)
+
+    /** A session already received from the watch, found by its start (to the second): never kept twice (D51). */
+    @Query("SELECT * FROM run WHERE source = 'watch' AND startedAt BETWEEN :from AND :to LIMIT 1")
+    suspend fun watchRunBetween(from: Long, to: Long): RunEntity?
 }
 
 @Dao
@@ -47,6 +51,9 @@ interface TrackDao {
 
 @Dao
 interface DoneDao {
+    /** Every program at once, for the watch (D51). */
+    @Query("SELECT * FROM done_session") fun observeAll(): Flow<List<DoneSessionEntity>>
+
     @Query("SELECT sessionIndex FROM done_session WHERE programId = :programId")
     fun observe(programId: String): Flow<List<Int>>
 

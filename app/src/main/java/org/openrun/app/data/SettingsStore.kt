@@ -55,6 +55,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val onboarded = booleanPreferencesKey("onboarded")
         val healthConnect = booleanPreferencesKey("health_connect")
         val notificationsAsked = booleanPreferencesKey("notifications_asked")
+        val age = intPreferencesKey("age")
+        val openOnWatch = booleanPreferencesKey("open_on_watch")
     }
 
     private inline fun <reified E : Enum<E>> Preferences.enum(key: Preferences.Key<String>, default: E): E =
@@ -87,6 +89,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             onboarded = p[K.onboarded] ?: d.onboarded,
             healthConnect = p[K.healthConnect] ?: d.healthConnect,
             notificationsAsked = p[K.notificationsAsked] ?: d.notificationsAsked,
+            age = p[K.age] ?: d.age,
+            openOnWatch = p[K.openOnWatch] ?: d.openOnWatch,
         ).sanitized()
     }
 
@@ -116,5 +120,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         p[K.onboarded] = s.onboarded
         p[K.healthConnect] = s.healthConnect
         p[K.notificationsAsked] = s.notificationsAsked
+        p[K.age] = s.age
+        p[K.openOnWatch] = s.openOnWatch
     }
 }

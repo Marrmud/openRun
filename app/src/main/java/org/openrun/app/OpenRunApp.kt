@@ -14,4 +14,11 @@ class OpenRunApp : Application() {
     val settings by lazy { SettingsStore(this) }
     val recovery by lazy { org.openrun.app.run.RunRecovery(this) }
     val health by lazy { org.openrun.app.health.HealthConnectSync(this, runs) }
+    /** The watch, when there is one (D51 to D53). */
+    val watch by lazy { org.openrun.app.watch.WatchLink(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        watch.start(appScope)
+    }
 }

@@ -21,6 +21,8 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.filled.Watch
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -144,7 +146,23 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
             Section(Icons.Filled.Favorite, R.string.section_health)
             SetGroup {
             StepperRow(R.string.my_weight, "${s.weightKg.toInt()} kg", { vm.update { it.copy(weightKg = it.weightKg - 1) } }, { vm.update { it.copy(weightKg = it.weightKg + 1) } }, subtitle = R.string.my_weight_sub)
+            // for the heart rate zones of the watch (D54)
+            StepperRow(R.string.my_age, stringResource(R.string.age_value, s.age), { vm.update { it.copy(age = it.age - 1) } }, { vm.update { it.copy(age = it.age + 1) } }, subtitle = R.string.my_age_sub)
             HealthConnectRow(enabled = s.healthConnect) { on -> vm.update { it.copy(healthConnect = on) } }
+            }
+
+            // ---- watch (D51 to D53) ----
+            Section(Icons.Filled.Watch, R.string.section_watch)
+            SetGroup {
+            val node by context.openRun.watch.watch.collectAsState()
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(node?.displayName ?: stringResource(R.string.watch_none), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(if (node != null) R.string.watch_ready else R.string.watch_none_sub), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (node != null) Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
+            }
+            SwitchRow(R.string.open_on_watch, R.string.open_on_watch_sub, s.openOnWatch) { v -> vm.update { it.copy(openOnWatch = v) } }
             }
 
             // ---- about ----

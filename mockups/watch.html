@@ -3,115 +3,515 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>openRun · maquette montre v0</title>
-<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,700;8..144,900&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=swap" rel="stylesheet">
+<title>openRun · maquette montre v1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700;8..144,800;8..144,900&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=swap" rel="stylesheet">
 <style>
+/* ---------- Tokens montre · DA du logo, en sombre (D24) ----------
+   Fond noir (OLED). Phases D36 transposées sur noir : course = vert menthe vif, marche = jaune, calme = gris vert.
+   Toujours doublé d'une icône, d'un libellé et d'une vibration propre à la phase. */
 :root{
-  --bg:#000; --surf:#1b1f1e; --surf2:#262b29; --on:#f1f5f3; --on-v:#a9b5b0;
-  --primary:#7fd6c4; --on-primary:#00201b;
-  --run:#ff7a45; --run-c:#4a2415; --walk:#6aa9ff; --walk-c:#14284a; --calm:#6fcf97; --gold:#ffb74d; --err:#ff8a80;
+  --bg:#000; --surf:#141c1a; --surf2:#1f2a27; --line:#26322f;
+  --on:#f1f5f3; --on-v:#a3b3ae; --dim:#6f7f7a;
+  --mint:#b2dfd8; --green:#00695c;
+  --run:#4fd1ae; --run-c:#0e3a31; --on-run:#00201b;
+  --walk:#ffc93c; --walk-c:#3a2d00; --on-walk:#3a2a00;
+  --calm:#a9b8b4; --calm-c:#2a3331;
+  --hr:#ff7a9a; --err:#ff8a80; --err-c:#4a1e1a;
+  --ink:#0b2a25;
+  --display:'Fredoka','Roboto Flex',system-ui,sans-serif;
 }
 *{box-sizing:border-box;margin:0}
-body{font-family:'Roboto Flex',system-ui,sans-serif;background:#d9dedb;padding:28px 16px 60px;color:#171d1b}
-h1{font-size:22px;text-align:center}.sub{text-align:center;color:#4a5552;margin:6px auto 26px;max-width:780px;font-size:14px;line-height:1.5}
-.wall{display:flex;flex-wrap:wrap;gap:34px 30px;justify-content:center}
+body{font-family:'Roboto Flex',system-ui,sans-serif;background:#dfe7e4;color:#0f2420;padding:32px 16px 80px}
+.pagehead{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:26px}
+.pagehead h1{font:600 26px var(--display);color:var(--ink)}
+.sub{text-align:center;color:#4a5a56;max-width:860px;font-size:14px;line-height:1.5}
+.wall{display:flex;flex-wrap:wrap;gap:38px 30px;justify-content:center;max-width:1400px;margin:0 auto}
+.sec{width:100%;max-width:1240px;margin:22px auto 0;border-top:2px solid #c9d6d2;padding-top:18px}
+.sec h2{font:600 21px var(--display);color:var(--ink)}
+.sec p{font-size:14px;color:#4a5a56;margin-top:4px;max-width:900px;line-height:1.45}
 .slot{display:flex;flex-direction:column;align-items:center;gap:12px}
-.cap{font-size:13px;font-weight:600;color:#33403c;text-align:center;max-width:340px}.cap small{display:block;font-weight:400;color:#5a6662;margin-top:2px}
-.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;font-size:24px;line-height:1;display:inline-block;font-variation-settings:'FILL' 0;vertical-align:middle;white-space:nowrap}
+.cap{font-size:13px;font-weight:700;color:#24332f;text-align:center;max-width:330px}
+.cap small{display:block;font-weight:400;color:#56635f;margin-top:3px;line-height:1.4}
+.cap .new{display:inline-block;background:#ffc93c;color:#3a2a00;font-size:11px;padding:1px 7px;border-radius:6px;margin-left:6px;vertical-align:1px}
+.cap .q{display:inline-block;background:#ff7a9a;color:#fff;font-size:11px;padding:1px 7px;border-radius:6px;margin-left:6px;vertical-align:1px}
+.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;font-size:24px;line-height:1;display:inline-block;font-variation-settings:'FILL' 0;vertical-align:middle;white-space:nowrap;letter-spacing:normal;text-transform:none}
 .ms.f{font-variation-settings:'FILL' 1}
-/* boîtier + écran rond (~450px réels, affiché à 340) */
-.watch{width:372px;height:372px;border-radius:50%;background:#2c3130;padding:16px;box-shadow:0 14px 40px #0004;position:relative}
-.scr{width:100%;height:100%;border-radius:50%;background:var(--bg);color:var(--on);overflow:hidden;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.scr .ring{position:absolute;inset:0}
-.num{font-variant-numeric:tabular-nums}
-.big{font-size:84px;font-weight:800;letter-spacing:-3px;line-height:1}
-.lab{font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
-.lab.run{color:var(--run)}.lab.walk{color:var(--walk)}.lab.calm{color:var(--calm)}
-.dim{color:var(--on-v);font-size:14px}
-.pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:26px;padding:0 26px;font:700 17px 'Roboto Flex',sans-serif;border:0;cursor:pointer}
-.pill.fill{background:var(--primary);color:var(--on-primary)}
-.pill.tonal{background:var(--surf2);color:var(--on)}
-.pill.bad{background:#4a1e1a;color:var(--err)}
-.round{width:64px;height:64px;border-radius:50%;border:0;background:var(--surf2);color:var(--on);display:grid;place-items:center;cursor:pointer}
-.round .ms{font-size:30px}.round.main{width:84px;height:84px;background:var(--primary);color:var(--on-primary)}
-.round.main .ms{font-size:40px}
-.hr{display:flex;align-items:center;gap:5px;font-size:20px;font-weight:700}.hr .ms{color:var(--err);font-size:20px}
-.dots{position:absolute;bottom:22px;display:flex;gap:6px}.dots i{width:7px;height:7px;border-radius:50%;background:#555}.dots i.on{background:var(--primary)}
-.rank{position:relative;display:inline-grid;place-items:center;width:var(--s,40px);height:var(--s,40px);color:var(--rc,#888)}
-.rank .ms.sh{font-size:var(--s,40px);font-variation-settings:'FILL' 1}
-.rank .ms.ru{position:absolute;font-size:calc(var(--s,40px)*.5);color:#fff;font-variation-settings:'FILL' 1,'wght' 500;margin-top:-2px}
-.tl{display:flex;gap:2px;height:22px;align-items:flex-end;width:190px}.tl i{display:block;border-radius:3px;min-width:2px}
-.tl i.run{background:var(--run);height:100%}.tl i.walk{background:var(--walk);height:55%}.tl i.calm{background:var(--calm);height:40%}
-.row3{display:flex;flex-direction:column;gap:2px;width:220px}
-.row3>div{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;border-bottom:1px solid #2c3130}
-.row3>div:last-child{border:0}.row3 b{font-size:34px;letter-spacing:-1px}.row3 span{font-size:13px;color:var(--on-v)}
-.clk{position:absolute;top:30px;font-size:15px;font-weight:600;color:var(--on-v)}
-.pager{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr}
+svg.mk,svg.rk{display:block;flex:none}
+
+/* boîtier rond : 340 px affichés pour ~450 px réels */
+.watch{width:372px;height:372px;border-radius:50%;background:#2a2f2e;padding:16px;box-shadow:0 14px 40px #0004,inset 0 0 0 2px #3a4140;position:relative;flex:none}
+.watch:after{content:"";position:absolute;right:-9px;top:150px;width:12px;height:44px;border-radius:6px;background:#3a4140}
+.scr{width:340px;height:340px;border-radius:50%;background:var(--bg);color:var(--on);overflow:hidden;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px}
+.scr.top{justify-content:flex-start;padding-top:34px}
+.scr .ring{position:absolute;inset:0;pointer-events:none}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:'tnum'}
+.clk{font-size:14px;font-weight:600;color:var(--on-v)}
+.t1{font:600 24px var(--display);letter-spacing:-.2px}
+.t2{font:600 19px var(--display)}
+.big{font-size:86px;font-weight:900;letter-spacing:-3px;line-height:.95}
+.mid{font-size:44px;font-weight:800;letter-spacing:-1.5px;line-height:1}
+.lab{font-size:12.5px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase}
+.dimt{color:var(--on-v);font-size:14px}
+.small{font-size:12.5px;color:var(--on-v)}
+.pillp{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;font-size:13px;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
+.pillp .ms{font-size:18px}
+.pillp.run{background:var(--run);color:var(--on-run)}.pillp.walk{background:var(--walk);color:var(--on-walk)}.pillp.calm{background:var(--calm-c);color:var(--calm)}.pillp.done{background:#fff;color:var(--ink)}
+.go{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:26px;padding:0 26px;font:800 17px 'Roboto Flex',sans-serif;border:0;background:var(--walk);color:var(--ink);cursor:pointer}
+.go.w{width:200px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;border-radius:23px;padding:0 18px;font:700 15px 'Roboto Flex',sans-serif;border:0;background:var(--surf2);color:var(--on);cursor:pointer;width:200px}
+.btn.bad{background:var(--err-c);color:var(--err)}
+.btn .ms{font-size:20px}
+.chipw{display:flex;align-items:center;gap:10px;width:240px;height:52px;border-radius:26px;background:var(--surf);padding:0 16px;font-size:15px;font-weight:600;text-align:left}
+.chipw .ms{font-size:22px;color:var(--mint)}
+.chipw small{display:block;font-size:12px;color:var(--on-v);font-weight:400}
+.round{width:60px;height:60px;border-radius:50%;border:0;background:var(--surf2);color:var(--on);display:grid;place-items:center;cursor:pointer}
+.round .ms{font-size:28px}
+.round.main{width:84px;height:84px;background:var(--walk);color:var(--ink)}
+.round.main .ms{font-size:42px}
+.round.sm{width:50px;height:50px}.round.sm .ms{font-size:22px}
+.round.bad{background:var(--err-c);color:var(--err)}
+.round.on{background:var(--run-c);color:var(--run)}
+.hr{display:inline-flex;align-items:center;gap:5px;font-size:19px;font-weight:800}
+.hr .ms{color:var(--hr);font-size:19px}
+.next{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--on-v);margin-top:8px}
+.next i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-style:normal}
+.next i .ms{font-size:13px}
+.dots{position:absolute;bottom:20px;display:flex;gap:6px;left:50%;transform:translateX(-50%)}
+.dots i{width:7px;height:7px;border-radius:50%;background:#3b4744}.dots i.on{background:#fff}
+.tl{display:flex;gap:2px;height:20px;align-items:flex-end;width:200px}
+.tl i{display:block;border-radius:3px;min-width:3px}
+.tl i.run{background:var(--run);height:100%}.tl i.walk{background:var(--walk);height:60%}.tl i.calm{background:var(--calm);height:35%}
+.ln{display:flex;align-items:center;gap:8px;width:220px;font-size:14px;padding:3px 0}
+.ln b{flex:1;text-align:left;font-weight:700}.ln span{font-weight:600}
+.pb{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none}
+.pb .ms{font-size:14px}
+.pb.run{background:var(--run);color:var(--on-run)}.pb.walk{background:var(--walk);color:var(--on-walk)}.pb.calm{background:var(--calm-c);color:var(--calm)}
+.blk{background:var(--surf);border-radius:16px;padding:4px 10px 6px;width:240px;margin:4px 0}
+.blk .h{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:800;color:var(--on-v);padding:2px 0}
+.blk .h .ms{font-size:16px}
+.seg{display:flex;background:var(--surf);border-radius:20px;padding:3px;width:230px}
+.seg span{flex:1;height:34px;border-radius:17px;display:grid;place-items:center;font-size:13.5px;font-weight:700;color:var(--on-v)}
+.seg span.on{background:#fff;color:var(--ink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;width:236px;text-align:left}
+.grid2 div b{display:block;font-size:30px;font-weight:800;letter-spacing:-1px}
+.grid2 div span{font-size:11.5px;color:var(--on-v);text-transform:uppercase;letter-spacing:.8px;font-weight:700}
+.zones{display:flex;gap:3px;width:200px;margin-top:6px}.zones i{flex:1;height:6px;border-radius:3px;background:#2c3835}.zones i.on{background:var(--hr)}
+.scrollbar{position:absolute;right:10px;top:50%;width:4px;height:60px;margin-top:-30px;border-radius:2px;background:#2a3532}
+.scrollbar i{display:block;width:4px;height:22px;border-radius:2px;background:#9fb0ab}
+.pager{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;z-index:1}
 .pager button{background:transparent;border:0;cursor:pointer}
+.live{position:absolute;inset:0;z-index:2;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px}
+.live button{pointer-events:auto}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.pulse{animation:pulse 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+
+/* cartes « fonctionnement » */
+.board{width:min(1240px,100%);display:grid;grid-template-columns:repeat(12,1fr);gap:20px}
+.card{background:#fff;border-radius:24px;padding:22px;box-shadow:0 8px 24px #0b2a2512}
+.card h3{font:600 17px var(--display);color:var(--ink);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.card h3 .ms{color:var(--green)}
+.card p,.card li{font-size:14px;line-height:1.5;color:#33433f}
+.card ul{padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.c4{grid-column:span 4}.c6{grid-column:span 6}.c8{grid-column:span 8}.c12{grid-column:span 12}
+@media (max-width:900px){.c4,.c6,.c8{grid-column:span 12}}
+.who{display:grid;grid-template-columns:1.3fr 1fr 1fr;border-radius:14px;overflow:hidden;font-size:13.5px}
+.who div{padding:8px 10px;border-bottom:1px solid #e3eae7}
+.who .h{background:#0b2a25;color:#fff;font-weight:700}
+.who .k{font-weight:600;color:#0f2420;background:#f5f8f6}
+.flow{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
+.flow .st{flex:1;min-width:150px;background:#f5f8f6;border-radius:16px;padding:12px;font-size:13px;line-height:1.4;color:#33433f}
+.flow .st b{display:flex;align-items:center;gap:6px;font-size:14px;color:#0f2420;margin-bottom:4px}
+.flow .st b .ms{font-size:20px;color:#00695c}
+.flow .ar{display:grid;place-items:center;color:#71807b}
+.mini{background:#f5f8f6;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.mini .row{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:10px 12px;font-size:14px}
+.mini .row .ms{color:#00695c}
+.mini .row b{flex:1;font-weight:600}
+.mini .row small{display:block;font-size:12px;color:#56635f;font-weight:400}
+.sw{width:40px;height:24px;border-radius:12px;background:#00695c;position:relative;flex:none}.sw:after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.sw.off{background:#c7d2cf}.sw.off:after{right:auto;left:3px}
+.qs{counter-reset:q;display:flex;flex-direction:column;gap:10px}
+.qs div{background:#fff7e0;border-radius:14px;padding:10px 12px 10px 44px;position:relative;font-size:14px;line-height:1.45;color:#33433f}
+.qs div:before{counter-increment:q;content:counter(q);position:absolute;left:12px;top:10px;width:22px;height:22px;border-radius:50%;background:#ffc93c;color:#3a2a00;font-weight:800;font-size:13px;display:grid;place-items:center}
+.qs div b{color:#0f2420}
 </style>
 </head>
 <body>
-<h1>openRun · maquette montre (Wear OS, Pixel Watch 4)</h1>
-<p class="sub">Écran rond ~450 px. <b>Thème sombre volontaire</b>: écran OLED, lisible au soleil comme de nuit, économie de batterie; c'est la norme Wear OS.
-La montre peut tout faire seule (GPS, FC, intervalles) et envoie la séance au téléphone. Écran « Course »: clique à gauche/droite pour changer de page, et sur la pause.</p>
+<div class="pagehead">
+  <h1>openRun · maquette montre v1</h1>
+  <p class="sub">Wear OS, Pixel Watch 4 d'abord. Écran rond ~450 px (affiché à 340). <b>Thème sombre</b> (D24) aux couleurs du logo : course en vert menthe, marche en jaune, échauffement et retour au calme en gris (D36), toujours avec une icône, un libellé et une vibration propre.
+  <b>La montre fait tout seule</b> (GPS, cardio, intervalles, voix dans les écouteurs Bluetooth) et confie la séance au téléphone, qui l'enregistre, fait avancer le programme et écrit dans Health Connect.
+  La mascotte parle avant et après, jamais pendant la course. Les écrans « Course » et « Contrôles » sont cliquables (à gauche / à droite pour changer de page).</p>
+</div>
 <div class="wall" id="wall"></div>
 <script>
-const RANKS=[['Fer','#78858f'],['Bronze','#b0703a'],['Argent','#8f9ba6'],['Or','#d19a00'],['Platine','#2fa6b5'],['Diamant','#4a7df0']];
-const rank=(i,s=40)=>`<span class="rank" style="--s:${s}px;--rc:${RANKS[i][1]}"><span class="ms sh">shield</span><span class="ms ru">directions_run</span></span>`;
-const S0=[{t:'calm',s:300}];for(let i=0;i<6;i++){S0.push({t:'run',s:90});S0.push({t:'walk',s:120})}S0.push({t:'calm',s:300});
-const tl=(cur)=>`<div class="tl">${S0.map((x,i)=>`<i class="${x.t}" style="flex:${x.s};opacity:${cur!=null&&i<cur?.3:1}"></i>`).join('')}</div>`;
-// arc de progression autour de l'écran (r=164 sur viewBox 340)
-const arc=(p,col,bg)=>{const r=162,c=2*Math.PI*r;return `<svg class="ring" viewBox="0 0 340 340"><circle cx="170" cy="170" r="${r}" fill="none" stroke="${bg}" stroke-width="12"/><circle cx="170" cy="170" r="${r}" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c*p} ${c}" transform="rotate(-90 170 170)"/></svg>`};
+/* =========================================================
+   Mascotte et rangs (repris de la maquette v2 téléphone)
+   ========================================================= */
+const INK='#0b2a25',YEL='#ffc93c',PINK='#ff7a9a',MINT='#b2dfd8',GREEN='#00695c';
+const DASH='stroke-dasharray="113.1 200" stroke-linecap="round"';
+// mood : run | front | smile | happy | tired | meh | strong | cool | sleep
+function mascotInner(mood='front',o={}){
+  const ring=o.ring||'#fff',dot=o.dot||YEL;
+  const run=mood==='run';
+  let s='';
+  if(o.legs){
+    if(run){
+      s+=`<ellipse cx="54" cy="107" rx="18" ry="2.6" fill="${o.shadow||'#dce5e2'}"/>
+      <path d="M49 82 L42 98 M60 82 L67 94" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+      <ellipse cx="39.5" cy="100" rx="6.8" ry="3.8" fill="${o.shoe||PINK}" stroke="${INK}" stroke-width="2"/>
+      <ellipse cx="70" cy="95.5" rx="6.8" ry="3.8" fill="${o.shoe||PINK}" stroke="${INK}" stroke-width="2" transform="rotate(-25 70 95.5)"/>`;
+    }else{
+      s+=`<ellipse cx="54" cy="105" rx="17" ry="2.6" fill="${o.shadow||'#dce5e2'}"/>
+      <path d="M48 84 L47 98 M60 84 L61 98" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+      <ellipse cx="44.5" cy="100.5" rx="6.8" ry="3.6" fill="${o.shoe||PINK}" stroke="${INK}" stroke-width="2"/>
+      <ellipse cx="63.5" cy="100.5" rx="6.8" ry="3.6" fill="${o.shoe||PINK}" stroke="${INK}" stroke-width="2"/>`;
+    }
+  }
+  if(run&&!o.nolines) s+=`<path d="M9 45 L16 45 M5 55 L15 55 M9 65 L16 65" fill="none" stroke="${o.line||MINT}" stroke-width="5" stroke-linecap="round"/>`;
+  s+=`<circle cx="54" cy="54" r="24" fill="none" stroke="${INK}" stroke-width="18" ${DASH}/>
+  <circle cx="54" cy="54" r="24" fill="none" stroke="${ring}" stroke-width="11" ${DASH}/>
+  <circle cx="70.97" cy="37.03" r="8.4" fill="${INK}"/><circle cx="70.97" cy="37.03" r="5.1" fill="${dot}"/>`;
+  const eyes=(dx,dy)=>`<circle cx="48" cy="52" r="4.4" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="60" cy="52" r="4.4" fill="#fff" stroke="${INK}" stroke-width="1.6"/>
+    <circle cx="${48+dx}" cy="${52+dy}" r="2.4" fill="${INK}"/><circle cx="${60+dx}" cy="${52+dy}" r="2.4" fill="${INK}"/>`;
+  const smile=`<path d="M50.6 58.4 Q54 63.6 57.4 58.4 Z" fill="${PINK}" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>`;
+  const st=`fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"`;
+  switch(mood){
+    case 'run': s+=eyes(1.5,.3)+smile;break;
+    case 'front': case 'smile': s+=eyes(0,.5)+smile;break;
+    case 'happy': s+=`<path d="M44.6 53 Q48 48.4 51.4 53 M56.6 53 Q60 48.4 63.4 53" ${st}/><path d="M49.4 57.2 Q54 65.4 58.6 57.2 Z" fill="${PINK}" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>`;break;
+    case 'tired': s+=`<path d="M44.4 51.4 L51.6 53.2 M56.4 53.2 L63.6 51.4" ${st}/><ellipse cx="54" cy="60" rx="2.8" ry="2.2" fill="${PINK}" stroke="${INK}" stroke-width="1.4"/>
+      <path d="M29 22 Q25 28.5 29 31 Q33 28.5 29 22 Z" fill="#9fdcf0" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round"/>`;break;
+    case 'meh': s+=eyes(0,.8)+`<path d="M50.5 59.6 L57.5 59.6" ${st}/>`;break;
+    case 'strong': s+=eyes(.6,.6)+`<path d="M44 45.6 L51.2 47.8 M56.8 47.8 L64 45.6" ${st}/><path d="M50.6 58.4 Q54 62.4 57.4 58.4 Z" fill="${PINK}" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>`;break;
+    case 'cool': s+=`<rect x="42.6" y="48.2" width="10.6" height="7" rx="3.2" fill="${INK}"/><rect x="54.8" y="48.2" width="10.6" height="7" rx="3.2" fill="${INK}"/><path d="M53 50 L55 50" stroke="${INK}" stroke-width="1.6"/>
+      <path d="M44.6 50.2 L47.4 50.2 M56.8 50.2 L59.6 50.2" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity=".8"/><path d="M50.6 59.2 Q54.6 61.8 57.8 58" ${st}/>`;break;
+    case 'sleep': s+=`<path d="M44.6 51.4 Q48 55 51.4 51.4 M56.6 51.4 Q60 55 63.4 51.4" ${st}/><circle cx="54" cy="59.6" r="1.7" fill="${INK}"/>
+      <path d="M78 15 L85 15 L78 22 L85 22 M88 5 L92.5 5 L88 9.5 L92.5 9.5" fill="none" stroke="${o.zz||GREEN}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;break;
+  }
+  if(o.crown) s+=`<path d="M41 23 L42.5 10 L49 17 L54 7.5 L59 17 L65.5 10 L67 23 Z" fill="${YEL}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/><circle cx="54" cy="16.5" r="1.8" fill="${PINK}"/>`;
+  const run2=run&&!o.nolines;
+  const x0=run2?3:18, x1=mood==='sleep'?96:90, y0=o.crown?5:(mood==='sleep'?2:18), y1=o.legs?110:90;
+  return {s,vb:[x0,y0,x1-x0,y1-y0]};
+}
+function mascot(mood,h=48,o={}){
+  const m=mascotInner(mood,o);const k=h/72;
+  return `<svg class="mk" viewBox="${m.vb.join(' ')}" width="${(m.vb[2]*k).toFixed(1)}" height="${(m.vb[3]*k).toFixed(1)}" ${o.label?`role="img" aria-label="${o.label}"`:'aria-hidden="true"'} ${o.style?`style="${o.style}"`:''}>${m.s}</svg>`;
+}
+
+/* =========================================================
+   Rangs
+   ========================================================= */
+const RANKS=[
+ {n:'Fer',      base:'#8f9ba1',dark:'#4f5b62',light:'#dde3e6',shape:'circle', mood:'tired', d:'Ça pique, mais tu es là.'},
+ {n:'Bronze',   base:'#c98149',dark:'#7a4520',light:'#f3cba6',shape:'circle2',mood:'meh',   d:'La routine se met en place.'},
+ {n:'Argent',   base:'#aab6c0',dark:'#5f6c78',light:'#f1f4f6',shape:'shield', mood:'smile', d:'Tu tiens la distance.'},
+ {n:'Or',       base:'#f2b62a',dark:'#9a6800',light:'#ffe79c',shape:'shield', mood:'run',  laurel:true, d:'Ça court pour de vrai.'},
+ {n:'Platine',  base:'#38bdb2',dark:'#11706b',light:'#b8f2eb',shape:'hex',    mood:'strong',wings:1, d:'Régulier et solide.'},
+ {n:'Diamant',  base:'#6b93ff',dark:'#2847b8',light:'#d6e2ff',shape:'diamond',mood:'cool', wings:2, d:'Le niveau des confirmés.'},
+ {n:'Légende',  base:'#ff7a9a',dark:'#0b2a25',light:'#ffc93c',shape:'star',   mood:'happy',wings:3, crown:true, d:'Le rang ultime.'}
+];
+let RKID=0;
+function rankBadge(i,h=40,o={}){
+  const R=RANKS[i],id='rk'+(RKID++);
+  const g=`<linearGradient id="${id}" x1="0" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="${R.light}"/><stop offset=".55" stop-color="${R.base}"/><stop offset="1" stop-color="${R.base}"/></linearGradient>`;
+  let defs=g, back='', shape='', front='';
+  const inner=(p,sc)=>`<g transform="translate(32 33) scale(${sc}) translate(-32 -33)">${p}</g>`;
+  if(R.shape==='circle'||R.shape==='circle2'){
+    shape=`<circle cx="32" cy="33" r="29" fill="${R.dark}"/><circle cx="32" cy="33" r="24.5" fill="url(#${id})"/>`;
+    if(R.shape==='circle2') for(let k=0;k<12;k++){const a=k*Math.PI/6;shape+=`<circle cx="${(32+26.8*Math.cos(a)).toFixed(2)}" cy="${(33+26.8*Math.sin(a)).toFixed(2)}" r="1.1" fill="${R.light}"/>`}
+  }else if(R.shape==='shield'){
+    const P='M32 2 L59 11 V31 C59 47.5 48 57.5 32 64 C16 57.5 5 47.5 5 31 V11 Z';
+    shape=`<path d="${P}" fill="${R.dark}"/>`+inner(`<path d="${P}" fill="url(#${id})"/>`,.84);
+  }else if(R.shape==='hex'){
+    const P='32,1 60,17 60,49 32,65 4,49 4,17';
+    shape=`<polygon points="${P}" fill="${R.dark}"/>`+inner(`<polygon points="${P}" fill="url(#${id})"/>`,.84);
+  }else if(R.shape==='diamond'){
+    const P='32,-1 63,33 32,67 1,33';
+    shape=`<polygon points="${P}" fill="${R.dark}"/>`+inner(`<polygon points="${P}" fill="url(#${id})"/><path d="M32 -1 L20 20 L32 33 L44 20 Z M1 33 L20 20 M63 33 L44 20" fill="#ffffff22" stroke="#ffffff55" stroke-width="1"/>`,.84);
+  }else{
+    let pts=[];for(let k=0;k<24;k++){const a=-Math.PI/2+k*Math.PI/12,r=k%2?26.5:32;pts.push((32+r*Math.cos(a)).toFixed(2)+','+(33+r*Math.sin(a)).toFixed(2))}
+    const id2=id+'g';
+    defs+=`<radialGradient id="${id2}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${YEL}" stop-opacity=".7"/><stop offset="1" stop-color="${YEL}" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${YEL}"/><stop offset="1" stop-color="${PINK}"/></linearGradient>`;
+    back+=`<circle cx="32" cy="33" r="40" fill="url(#${id2})"/>`;
+    shape=`<polygon points="${pts.join(' ')}" fill="${INK}" stroke="${YEL}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="32" cy="33" r="23" fill="url(#${id}s)"/><ellipse cx="25" cy="18" rx="10" ry="3.5" fill="#fff" opacity=".35" transform="rotate(-18 25 18)"/>`;
+  }
+  if(R.wings){
+    const wl=R.wings, wc=R.shape==='star'?YEL:R.light, ws=R.shape==='star'?INK:R.dark;
+    const W=wl===1?'M60 22 C70 17 77 21 76 26 C72 25.5 68 26.5 63 29 C69 29.5 73 33 71.5 37 C67 35.5 63 36 60 38 Z'
+            :'M59 18 C71 10 81 15 80.5 21 C76 20.5 71 21.5 65 24.5 C73 24 79 28 77.5 33 C72 31.5 67 32 62 34.5 C68 35.5 72 39.5 70 43.5 C65.5 41.5 61 42 58 43 Z';
+    back+=`<path d="${W}" fill="${wc}" stroke="${ws}" stroke-width="1.6" stroke-linejoin="round"/><path d="${W}" transform="translate(64 0) scale(-1 1)" fill="${wc}" stroke="${ws}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  }
+  if(R.laurel){
+    for(const side of [1,-1]) for(let k=0;k<4;k++){const a=(side>0?62:118)-side*k*17,ar=a*Math.PI/180,x=32+31*Math.cos(ar),y=33+31*Math.sin(ar);
+      back+=`<ellipse cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" rx="5.2" ry="2.4" fill="${GREEN}" stroke="${INK}" stroke-width="1" transform="rotate(${(a+90*side).toFixed(1)} ${x.toFixed(2)} ${y.toFixed(2)})"/>`}
+  }
+  // brillance
+  if(R.shape!=='star') front+=`<ellipse cx="25" cy="13" rx="11" ry="4" fill="#fff" opacity=".28" transform="rotate(-18 25 13)"/>`;
+  // mascotte
+  const ms=R.shape==='diamond'?34:R.shape==='star'?36:R.shape.startsWith('circle')?42:39;
+  const m=mascotInner(R.mood,{nolines:true,crown:R.crown});
+  const vbh=m.vb[3],vbw=m.vb[2],sc=ms/72;
+  const cy=R.crown?35:33.5;
+  const mx=32-(54-m.vb[0])*sc, my=cy-(54-m.vb[1])*sc;
+  front+=`<circle cx="32" cy="${cy}" r="${(17*sc).toFixed(2)}" fill="#fff" opacity=".92"/>`;
+  front+=`<svg x="${mx.toFixed(2)}" y="${my.toFixed(2)}" width="${(vbw*sc).toFixed(2)}" height="${(vbh*sc).toFixed(2)}" viewBox="${m.vb.join(' ')}">${m.s}</svg>`;
+  const vb='-16 -12 96 84';
+  return `<svg class="rk${o.dim?' dim':''}" viewBox="${vb}" height="${h}" width="${(h*96/84).toFixed(1)}" ${o.label!==false?`role="img" aria-label="Rang ${R.n}"`:'aria-hidden="true"'}><defs>${defs}</defs>${back}${shape}${front}</svg>`;
+}
+
+/* =========================================================
+   Utilitaires montre
+   ========================================================= */
+const RUN='#4fd1ae',RUNC='#0e3a31',WALK='#ffc93c',WALKC='#3a2d00',CALM='#a9b8b4',CALMC='#2a3331';
 const wall=document.getElementById('wall');
-const add=(c,s,h)=>wall.insertAdjacentHTML('beforeend',`<div class="slot"><div class="watch"><div class="scr">${h}</div></div><div class="cap">${c}<small>${s}</small></div></div>`);
+const add=h=>wall.insertAdjacentHTML('beforeend',h);
+const sec=(t,p)=>add(`<div class="sec"><h2>${t}</h2>${p?`<p>${p}</p>`:''}</div>`);
+const watch=(h,o={})=>`<div class="watch"><div class="scr ${o.cls||''}" ${o.id?`id="${o.id}"`:''} style="${o.style||''}">${h}</div></div>`;
+const slot=(cap,small,w,tag)=>`<div class="slot">${w}<div class="cap">${cap}${tag==='new'?'<span class="new">nouveau</span>':tag==='q'?'<span class="q">à trancher</span>':''}<small>${small}</small></div></div>`;
+// arc de progression le long du bord (bezel)
+const arc=(p,col,bg,w=10)=>{const r=164,c=2*Math.PI*r;return `<svg class="ring" viewBox="0 0 340 340"><circle cx="170" cy="170" r="${r}" fill="none" stroke="${bg}" stroke-width="${w}"/>${p>0?`<circle cx="170" cy="170" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(c*p).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 170 170)"/>`:''}</svg>`};
+const icon={run:'directions_run',walk:'directions_walk',warm:'accessibility_new',cool:'self_improvement'};
+const pb=(k)=>`<span class="pb ${k==='run'?'run':k==='walk'?'walk':'calm'}"><span class="ms f">${icon[k]}</span></span>`;
+const ln=(k,name,d)=>`<div class="ln">${pb(k)}<b>${name}</b><span class="num">${d}</span></div>`;
+// séance S5 · J2 : 5 éch, 8 course, 5 marche, 8 course, 5 calme
+const S52=[['warm',300],['run',480],['walk',300],['run',480],['cool',300]];
+const S32=[['warm',300],['run',90],['walk',90],['run',180],['walk',180],['run',90],['walk',90],['run',180],['walk',180],['cool',300]];
+const tl=(s,cur)=>`<div class="tl">${s.map(([k,d],i)=>`<i class="${k==='warm'||k==='cool'?'calm':k}" style="flex:${d};opacity:${cur!=null&&i<cur?.35:1}"></i>`).join('')}</div>`;
+const dots=n=>`<div class="dots">${[0,1,2].map(i=>`<i class="${i===n?'on':''}"></i>`).join('')}</div>`;
+const sb=`<div class="scrollbar"><i></i></div>`;
+// sur fond noir, la mascotte (traits encre) se pose sur une pastille menthe claire
+const mdk=(mood,h,o={})=>`<span style="display:grid;place-items:center;width:${Math.round(h*1.45)}px;height:${Math.round(h*1.45)}px;border-radius:50%;background:#e6f4f0;flex:none">${mascot(mood,h,o)}</span>`;
 
-add('1 · Séance du jour','Ouverture de l’appli ou tuile: la séance, un seul bouton. Rang discret.',
-`<div class="clk">20:42</div><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">${rank(1,28)}<span class="dim">Bronze II</span></div>
- <div class="lab" style="color:var(--primary)">Aujourd'hui</div><div style="font-size:26px;font-weight:700;margin:2px 0 8px">Semaine 2 · J1</div>
- ${tl()}<div class="dim num" style="margin:8px 0 12px">~31 min · 6 courses</div>
- <button class="pill fill"><span class="ms f">play_arrow</span>Démarrer</button>`);
+/* =========================================================
+   1 · Avant la séance
+   ========================================================= */
+sec('1 · Avant la séance','Comme sur le téléphone : la séance du jour d\'abord, un aperçu avant de lancer (D45), Dehors ou Tapis pour cette séance (D48). On tourne la couronne ou on glisse pour faire défiler.');
 
-add('2 · Prêt (GPS)','Recherche du signal avec la FC en direct. Le bouton s’active quand le GPS est prêt; on peut démarrer sans attendre.',
-`${arc(1,'#7fd6c4','#14332d')}<div class="lab" style="color:var(--primary)">GPS prêt</div><div class="hr" style="margin:6px 0 4px"><span class="ms f">favorite</span>72</div>
- <div class="dim">Semaine 2 · J1</div><button class="pill fill" style="margin-top:14px"><span class="ms f">play_arrow</span>Go</button>`);
+add(slot('1 · Tuile « Séance du jour »','Sur le cadran, un glissement à droite. Un seul geste pour lancer : elle ouvre l\'aperçu. Rang et semaine en un coup d\'œil.',
+watch(`<div class="clk num">10:42</div>
+ <div style="display:flex;align-items:center;gap:6px;margin:6px 0 2px">${mdk('run',16,{nolines:true})}<span class="small" style="font-weight:700;color:var(--mint)">openRun</span></div>
+ <div class="t1">Semaine 5 · J2</div><div class="small" style="margin:2px 0 10px">~28 min · 2 courses de 8 min</div>
+ ${tl(S52)}
+ <button class="go" style="margin-top:14px"><span class="ms f">play_arrow</span>Démarrer</button>`),'new'));
 
-// course interactive
-add('3 · Course (3 pages)','Page 1 Focus, page 2 Données, page 3 Contrôles. Clique à droite / à gauche de l’écran pour changer de page. Haptique à chaque changement de phase.',
-`<div id="runscr" style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center"></div>
- <div class="pager"><button id="pl"></button><button id="pr"></button></div>`);
-const run=document.getElementById('runscr');let page=0,paused=false;
+add(slot('2 · Accueil de l\'appli','La mascotte salue (jamais pendant la course). Sous la séance du jour : autre séance, course libre, réglages. Liste qui défile à la couronne.',
+watch(`${sb}<div style="display:flex;align-items:center;gap:8px">${mdk('front',30)}<div style="text-align:left"><div class="lab" style="color:var(--mint)">Aujourd'hui</div><div class="t2">Semaine 5 · J2</div></div></div>
+ <button class="go w" style="margin:12px 0 10px"><span class="ms f">play_arrow</span>Démarrer</button>
+ <div class="chipw"><span class="ms">event</span><div>Autre séance<small>Programme C25K</small></div></div>
+ <div class="chipw" style="margin-top:6px;opacity:.55"><span class="ms">directions_run</span><div>Course libre</div></div>`)));
+
+add(slot('3 · Aperçu (haut)','La barre, puis la séance dans l\'ordre, par groupes : le bloc qui se répète porte l\'icône répéter et « × 2 » (D47).',
+watch(`${sb}<div class="t2" style="margin-top:6px">Semaine 3 · J2</div><div class="small" style="margin-bottom:8px">~28 min</div>
+ ${tl(S32)}<div style="height:8px"></div>
+ ${ln('warm','Échauffement','5 min')}
+ <div class="blk"><div class="h"><span class="ms">repeat</span>× 2</div>${ln('run','Course','1:30')}${ln('walk','Marche','1:30')}${ln('run','Course','3:00')}</div>`,{cls:'top',style:'padding-top:44px'})));
+
+add(slot('4 · Aperçu (bas)','Où on court <b>cette séance</b> (Dehors = GPS, Tapis = au temps), à partir du réglage par défaut. « C\'est parti » en bas, comme sur le téléphone.',
+watch(`${sb}${ln('cool','Retour au calme','5 min')}
+ <div class="small" style="margin:12px 0 6px;font-weight:700">Où cours-tu cette séance ?</div>
+ <div class="seg"><span class="on">Dehors (GPS)</span><span>Tapis</span></div>
+ <button class="go w" style="margin-top:14px"><span class="ms f">play_arrow</span>C'est parti</button>`)));
+
+add(slot('5 · Autre séance','Semaine par semaine, à la couronne. Les jours faits sont cochés ; choisir un jour montre son aperçu, la question de saut vient au lancement (D45).',
+watch(`${sb}<div style="display:flex;align-items:center;gap:14px;margin-bottom:10px"><span class="ms" style="color:var(--dim)">chevron_left</span><div class="t2">Semaine 5</div><span class="ms" style="color:var(--dim)">chevron_right</span></div>
+ <div style="display:flex;flex-direction:column;gap:6px">
+  <div class="chipw" style="background:var(--run-c)"><span class="ms f" style="color:var(--run)">check_circle</span><div>Jour 1<small>~31 min · fait</small></div></div>
+  <div class="chipw" style="box-shadow:inset 0 0 0 2px var(--walk)"><span class="ms f" style="color:var(--walk)">play_circle</span><div>Jour 2<small>~28 min · aujourd'hui</small></div></div>
+  <div class="chipw"><span class="ms">radio_button_unchecked</span><div>Jour 3<small>~25 min</small></div></div>
+ </div>`)));
+
+add(slot('6 · Prêt','Le GPS et le cardio se calent (souvent 5 à 20 s dehors). On peut partir sans attendre : la distance commence dès que le GPS est là. En Tapis, cet écran saute.',
+watch(`${arc(.72,RUN,RUNC,8)}<div class="lab" style="color:var(--run)">Recherche GPS…</div>
+ <div style="display:flex;gap:16px;margin:10px 0 4px"><span class="hr"><span class="ms f">favorite</span><span class="num">72</span></span><span class="hr" style="color:var(--on-v)"><span class="ms" style="color:var(--run)">satellite_alt</span>±18 m</span></div>
+ <div class="small">Semaine 5 · J2</div>
+ <button class="round main" style="margin-top:12px" aria-label="Partir"><span class="ms f">play_arrow</span></button>
+ <div class="small" style="margin-top:6px">Partir sans attendre</div>`)));
+
+/* =========================================================
+   2 · Pendant la course
+   ========================================================= */
+sec('2 · Pendant la course','Trois pages (D24) : <b>Focus</b> (le chrono de l\'intervalle, en très grand), <b>Données</b> (allure, distance, cardio), <b>Contrôles</b>. On glisse de l\'une à l\'autre ; la couronne ne change rien en course (pas de geste par erreur). L\'arc du bord se remplit avec l\'intervalle.');
+
+add(slot('7 · Course (interactive)','Clique à gauche / à droite pour changer de page, et sur pause. Pastille de phase avec son compteur (D40), cardio, « Ensuite ».',
+watch(`<div class="live" id="runlive"></div><div class="pager"><button id="pl" aria-label="Page précédente"></button><button id="pr" aria-label="Page suivante"></button></div>`,{id:'runscr'}),'new'));
+
+add(slot('8 · Marche','Même écran, en jaune : la différence se voit au bras tendu. La marche a son compteur comme la course.',
+watch(`${arc(.38,WALK,WALKC)}<span class="pillp walk"><span class="ms f">directions_walk</span>Marche · 1/1</span>
+ <div class="big num" style="margin:8px 0 4px">3:06</div>
+ <span class="hr"><span class="ms f">favorite</span><span class="num">128</span></span>
+ <div class="next"><i style="background:var(--run);color:var(--on-run)"><span class="ms f">directions_run</span></i>Ensuite : Course · 8:00</div>${dots(0)}`)));
+
+add(slot('9 · Échauffement','Neutre, gris vert. L\'écran reste sobre tant que l\'effort n\'a pas commencé.',
+watch(`${arc(.62,CALM,CALMC)}<span class="pillp calm"><span class="ms f">accessibility_new</span>Échauffement</span>
+ <div class="big num" style="margin:8px 0 4px">1:54</div>
+ <span class="hr"><span class="ms f">favorite</span><span class="num">97</span></span>
+ <div class="next"><i style="background:var(--run);color:var(--on-run)"><span class="ms f">directions_run</span></i>Ensuite : Course · 8:00</div>${dots(0)}`)));
+
+add(slot('10 · Changement de phase','Deux secondes en plein écran, avec la vibration de la phase : <b>course = 3 courtes</b>, <b>marche = 2 longues</b>, fin = 1 très longue. Le 3, 2, 1 vibre aussi (D39).',
+watch(`<span class="ms f" style="font-size:64px;color:var(--ink)">directions_walk</span>
+ <div style="font:600 38px var(--display);color:var(--ink);margin:4px 0">Marche</div>
+ <div class="mid num" style="color:var(--ink)">5:00</div>
+ <div style="font-size:13px;font-weight:700;color:#5a4500;margin-top:8px">Bien joué, souffle un peu</div>`,{style:'background:var(--walk)'}),'new'));
+
+add(slot('11 · Données','Page 2. Allure du moment (ou « au temps » en Tapis), distance, temps total, cardio avec sa zone. Les chiffres ne bougent pas de place (chiffres tabulaires).',
+watch(`<span class="pillp run" style="margin-bottom:10px"><span class="ms f">directions_run</span>Course · 5:12</span>
+ <div class="grid2"><div><b class="num">6:48</b><span>/km</span></div><div><b class="num">1,64</b><span>km</span></div><div><b class="num">14:20</b><span>temps</span></div><div><b class="num" style="color:var(--hr)">152</b><span>bpm · zone 3</span></div></div>
+ <div class="zones"><i></i><i></i><i class="on"></i><i></i><i></i></div>${dots(1)}`)));
+
+add(slot('12 · Contrôles','Page 3. Pause au centre (jaune), précédent / suivant, verrou de l\'écran (pluie, manches), voix on/off, terminer.',
+watch(`<div style="display:flex;align-items:center;gap:12px"><button class="round" aria-label="Intervalle précédent"><span class="ms">skip_previous</span></button><button class="round main" aria-label="Pause"><span class="ms f">pause</span></button><button class="round" aria-label="Intervalle suivant"><span class="ms">skip_next</span></button></div>
+ <div style="display:flex;gap:12px;margin-top:14px"><button class="round sm" aria-label="Verrouiller"><span class="ms">water_lock</span></button><button class="round sm on" aria-label="Voix"><span class="ms f">record_voice_over</span></button><button class="round sm bad" aria-label="Terminer"><span class="ms f">stop</span></button></div>${dots(2)}`)));
+
+add(slot('13 · En pause','Tout l\'écran s\'éteint d\'un cran, le temps clignote doucement. Un toucher pour reprendre.',
+watch(`${arc(.45,'#4a5653','#1b2422')}<div class="lab" style="color:var(--on-v)">En pause</div>
+ <div class="big num" style="margin:8px 0;color:#c9d4d1">5:12</div>
+ <button class="go"><span class="ms f">play_arrow</span>Reprendre</button>
+ <div class="small" style="margin-top:8px">Course · 1/2 · 14:20 au total</div>`)));
+
+add(slot('14 · Écran au repos (always-on)','Poignet baissé : pas de couleur pleine, chiffres en contour, une mise à jour par minute côté écran (la séance, elle, continue à la seconde).',
+watch(`<div class="lab" style="color:#7a8a86">Course · 1/2</div>
+ <div class="big num" style="margin:8px 0;color:transparent;-webkit-text-stroke:1.6px #cfd8d5">5:12</div>
+ <div class="small" style="color:#7a8a86">152 bpm · 1,64 km</div>`),'new'));
+
+add(slot('15 · Séance terminée','Le plan est fini : l\'arc se ferme avec une coche, un seul bouton jaune qui pulse (D37). La vibration longue part au même moment.',
+watch(`${arc(1,RUN,RUNC)}<span class="pillp done"><span class="ms f" style="color:#d98a00">flag</span>Séance terminée</span>
+ <div class="mid num" style="margin:12px 0 2px">27:58</div><div class="small">3,21 km · 2 courses de 8 min</div>
+ <button class="go pulse" style="margin-top:14px"><span class="ms f">check</span>Voir le bilan</button>`)));
+
+add(slot('16 · Tu cours toujours ?','Séance oubliée (D44) : après 10 min de marge, la montre vibre et demande. Mêmes choix que sur le téléphone, empilés pour le rond.',
+watch(`<div class="t2">Tu cours toujours ?</div><div class="small" style="margin:4px 0 12px">Séance finie il y a 14 min</div>
+ <button class="go w" style="height:44px"><span class="ms">content_cut</span>Couper à la fin</button>
+ <button class="btn" style="margin-top:6px">Tout garder</button>
+ <button class="btn bad" style="margin-top:6px;width:170px">Supprimer</button>`)));
+
+/* =========================================================
+   3 · Après la course
+   ========================================================= */
+sec('3 · Après la course','La montre garde la séance tant que le téléphone ne l\'a pas reçue. Elle montre un bilan court ; le détail (tracé, tours) reste sur le téléphone.');
+
+add(slot('17 · Terminer en avance','Depuis Contrôles (stop) : enregistrer, supprimer, ou continuer (D18). Ce qui est fait est rappelé.',
+watch(`<div class="t2">Terminer la séance ?</div><div class="small num" style="margin:4px 0 12px">14:20 sur ~28 min (51 %) · 1,64 km</div>
+ <button class="go w" style="height:44px">Enregistrer</button>
+ <button class="btn bad" style="margin-top:6px">Supprimer</button>
+ <button class="btn" style="margin-top:6px;width:170px;background:transparent;color:var(--mint)">Continuer</button>`)));
+
+add(slot('18 · Bilan','La mascotte revient. Distance, durée, calories qui comptent pour le rang (D15). Une promotion de rang s\'annonce ici aussi.',
+watch(`${mdk('happy',38)}<div style="font:600 26px var(--display);margin:4px 0 6px">Bien joué !</div>
+ <div class="grid2" style="width:210px"><div><b class="num">3,21</b><span>km</span></div><div><b class="num">27:58</b><span>durée</span></div></div>
+ <div style="display:flex;align-items:center;gap:6px;margin-top:10px">${rankBadge(0,26,{label:false})}<span class="small num">+246 kcal · Fer I dans 98</span></div>`)));
+
+add(slot('19 · Ressenti','Un toucher, comme sur le téléphone. Facultatif : on peut passer. Sert plus tard au plan adaptatif.',
+watch(`<div class="t2" style="margin-bottom:12px">Comment c'était ?</div>
+ <div style="display:flex;gap:6px;align-items:flex-end">${['tired','meh','smile','run','strong'].map((m,i)=>`<div style="width:46px;height:46px;border-radius:50%;background:#e6f4f0;display:grid;place-items:center;${i===3?'box-shadow:0 0 0 3px var(--run)':'opacity:.7'}">${mascot(m,28,{nolines:true})}</div>`).join('')}</div>
+ <div class="small" style="margin-top:10px">Bien, j'avais de la marge</div>
+ <button class="btn" style="margin-top:12px;width:120px;background:transparent;color:var(--mint)">Passer</button>`)));
+
+add(slot('20 · Envoi au téléphone','Trois coches : gardée sur la montre, reçue par le téléphone, écrite dans Health Connect. Hors de portée : « en attente », elle part dès que le téléphone revient.',
+watch(`<div class="t2" style="margin-bottom:12px">Séance enregistrée</div>
+ <div style="display:flex;flex-direction:column;gap:8px;text-align:left;width:220px;font-size:14px">
+  <div style="display:flex;gap:8px;align-items:center"><span class="ms f" style="color:var(--run)">check_circle</span>Sur la montre</div>
+  <div style="display:flex;gap:8px;align-items:center"><span class="ms f" style="color:var(--run)">check_circle</span>Reçue par le téléphone</div>
+  <div style="display:flex;gap:8px;align-items:center;color:var(--on-v)"><span class="ms" style="color:var(--walk)">schedule</span>Health Connect : en attente</div>
+ </div>
+ <button class="go" style="margin-top:16px;height:44px">Terminé</button>`),'new'));
+
+/* =========================================================
+   4 · Réglages sur la montre
+   ========================================================= */
+sec('4 · Réglages et cas particuliers','Les réglages vivent sur le téléphone et sont copiés sur la montre (voix, bips, vibrations, poids, GPS par défaut). Sur la montre, seulement ce qui se touche en courant.');
+
+add(slot('21 · Réglages montre','Court : voix dans les écouteurs, vibrations, écran toujours allumé, GPS par défaut. Le reste : « Sur le téléphone ».',
+watch(`${sb}<div class="t2" style="margin-bottom:10px">Réglages</div>
+ <div class="chipw" style="justify-content:space-between"><span style="display:flex;gap:10px;align-items:center"><span class="ms">vibration</span>Vibrations</span><span class="sw" style="transform:scale(.9)"></span></div>
+ <div class="chipw" style="margin-top:6px;justify-content:space-between"><span style="display:flex;gap:10px;align-items:center"><span class="ms">headphones</span>Voix (écouteurs)</span><span class="sw" style="transform:scale(.9)"></span></div>
+ <div class="chipw" style="margin-top:6px;opacity:.55"><span class="ms">smartphone</span><div>Le reste<small>Sur le téléphone</small></div></div>`)));
+
+add(slot('22 · Sans téléphone, sans écouteurs','La séance marche seule : vibrations pour chaque phase, bips du haut-parleur de la montre si on veut. La voix ne passe que par des écouteurs Bluetooth.',
+watch(`<span class="ms" style="font-size:44px;color:var(--mint)">phonelink_off</span>
+ <div class="t2" style="margin:6px 0 4px">Téléphone absent</div>
+ <div class="small" style="max-width:220px;line-height:1.4">Pas grave : la montre enregistre tout et enverra la séance au retour.</div>
+ <button class="go" style="margin-top:12px;height:44px"><span class="ms f">play_arrow</span>Démarrer</button>`)));
+
+add(slot('23 · Lancer depuis le téléphone','« Démarrer sur la montre » depuis l\'aperçu du téléphone : la montre s\'allume sur l\'écran Prêt. Le téléphone montre alors la course en miroir, sans enregistrer lui-même.',
+watch(`<span class="ms" style="font-size:40px;color:var(--mint)">send_to_mobile</span>
+ <div class="t2" style="margin:6px 0 2px">Envoyée du téléphone</div>
+ <div class="small">Semaine 5 · J2 · Dehors</div>
+ <button class="go" style="margin-top:14px;height:48px"><span class="ms f">play_arrow</span>Prêt</button>`),'q'));
+
+/* =========================================================
+   5 · Fonctionnement montre ↔ téléphone
+   ========================================================= */
+sec('5 · Comment la montre et le téléphone travaillent ensemble','Une seule règle : <b>celui qui court enregistre, le téléphone garde</b>. La montre ne perd jamais une séance, le téléphone reste la référence (programme, historique, Health Connect).');
+add(`<div class="board">
+ <div class="card c8"><h3><span class="ms">sync_alt</span>Qui fait quoi</h3>
+  <div class="who">
+   <div class="h">&nbsp;</div><div class="h">Montre</div><div class="h">Téléphone</div>
+   <div class="k">Enregistrer la course</div><div>Oui, seule (GPS double fréquence, cardio, auto-pause en course libre) via Health Services</div><div>Seulement quand on court sans la montre</div>
+   <div class="k">Guider (voix, bips, vibrations)</div><div>Vibrations toujours ; voix dans les écouteurs Bluetooth</div><div>Rien pendant une séance montre (pas de double voix)</div>
+   <div class="k">Programmes et progression</div><div>Copie : la séance du jour et les suivantes</div><div>Référence : où on en est, sauts de jours, rangs</div>
+   <div class="k">Historique</div><div>Les 5 dernières, en bref</div><div>Tout : tracé, tours, détail</div>
+   <div class="k">Health Connect</div><div>Jamais (évite le doublon)</div><div>Écrit chaque séance, une seule fois</div>
+   <div class="k">Réglages</div><div>Copie, plus quelques réglages de course</div><div>Référence</div>
+  </div></div>
+ <div class="card c4"><h3><span class="ms">smartphone</span>Côté téléphone : Réglages › Montre</h3>
+  <div class="mini">
+   <div class="row"><span class="ms f">watch</span><b>Pixel Watch 4<small>Connectée · openRun installé</small></b><span class="ms f" style="color:#00695c">check_circle</span></div>
+   <div class="row"><span class="ms">cloud_sync</span><b>Séances en attente<small>Toutes reçues</small></b>0</div>
+   <div class="row"><span class="ms">play_circle</span><b>Démarrer sur la montre<small>Dans l'aperçu, si elle est là</small></b><span class="sw"></span></div>
+   <div class="row"><span class="ms">vibration</span><b>Vibrations montre</b><span class="sw"></span></div>
+  </div></div>
+ <div class="card c12"><h3><span class="ms">route</span>Le trajet d'une séance</h3>
+  <div class="flow">
+   <div class="st"><b><span class="ms">directions_run</span>1 · La montre court</b>Health Services enregistre ; une copie de secours toutes les 15 s sur la montre (comme D30).</div><div class="ar"><span class="ms">arrow_forward</span></div>
+   <div class="st"><b><span class="ms">save</span>2 · Enregistrée sur la montre</b>Base locale de la montre. Rien n'est effacé tant que le téléphone n'a pas dit « reçu ».</div><div class="ar"><span class="ms">arrow_forward</span></div>
+   <div class="st"><b><span class="ms">bluetooth</span>3 · Envoyée</b>Data Layer de Wear OS (Bluetooth ou Wi-Fi), avec un identifiant unique : renvoyer deux fois ne crée pas de doublon.</div><div class="ar"><span class="ms">arrow_forward</span></div>
+   <div class="st"><b><span class="ms">smartphone</span>4 · Le téléphone garde</b>Historique, programme qui avance, rang, puis Health Connect (D6). Il répond « reçu ».</div><div class="ar"><span class="ms">arrow_forward</span></div>
+   <div class="st"><b><span class="ms">done_all</span>5 · Rangée</b>La montre garde un résumé (5 dernières) et libère le reste. Le programme à jour repart vers la montre.</div>
+  </div></div>
+ <div class="card c12"><h3><span class="ms">help</span>À trancher ensemble</h3>
+  <div class="qs">
+   <div><b>La Pixel Watch détecte déjà tes courses</b> (appli Health) : pendant une séance openRun, on compte sur Wear OS qui suspend sa détection automatique pendant un exercice actif d'une autre appli ? À vérifier en vrai ; sinon, conseil dans le guide de couper la détection auto pour la course.</div>
+   <div><b>Lancer depuis le téléphone</b> (écran 23) : utile dès la v1 montre, ou plus tard ? Ça demande le miroir de la course sur le téléphone.</div>
+   <div><b>Voix sur la montre</b> : seulement avec des écouteurs Bluetooth, ou aussi le haut-parleur de la montre (faible, mais utile sur tapis) ?</div>
+   <div><b>Cardio</b> : on affiche la zone (1 à 5) dès maintenant, ou seulement le chiffre, les zones venant avec la v1 (zones FC, D v1) ?</div>
+   <div><b>Tuile et complication</b> : la tuile « Séance du jour » dès la première version montre (palier v1 montre dans FEATURES), ou juste l'appli ?</div>
+   <div><b>Sans téléphone du tout</b> (montre LTE, ou téléphone oublié plusieurs jours) : la montre peut avancer dans le programme seule et se resynchroniser après, ou elle attend le téléphone pour proposer la séance suivante ?</div>
+   <div><b>Installer</b> : sans Play Store, l'appli montre s'installe en débogage Wi-Fi (risque noté). On garde ça pour toi d'abord, et le Play Store montre (25 $) plus tard ?</div>
+  </div></div>
+</div>`);
+
+/* =========================================================
+   Écran de course interactif (7)
+   ========================================================= */
+const live=document.getElementById('runlive');let page=0,paused=false;
 function drawRun(){
   let h='';
-  if(page===0){h=`${arc(0.47,'#ff7a45','#4a2415')}<div class="lab run">Course · 3/6</div><div class="big num" style="margin:4px 0">0:48</div>
-   <div class="hr"><span class="ms f">favorite</span>143</div><div class="dim" style="margin-top:10px">Ensuite · <span style="color:var(--walk);font-weight:700">Marche 2:00</span></div>`}
-  else if(page===1){h=`<div class="lab run" style="margin-bottom:6px">Course · 0:48</div><div class="row3"><div><b class="num">5:52</b><span>/km</span></div><div><b class="num">2,14</b><span>km</span></div><div><b class="num">18:42</b><span>temps</span></div></div>`}
-  else{h=`<div class="lab" style="color:var(--on-v);margin-bottom:12px">${paused?'En pause':'Contrôles'}</div>
-   <div style="display:flex;gap:14px;align-items:center"><button class="round" title="Précédent"><span class="ms">skip_previous</span></button><button class="round main" id="pz"><span class="ms f">${paused?'play_arrow':'pause'}</span></button><button class="round" title="Suivant"><span class="ms">skip_next</span></button></div>
-   <div style="display:flex;gap:12px;margin-top:14px"><button class="round" style="width:52px;height:52px"><span class="ms" style="font-size:24px">lock</span></button><button class="round" style="width:52px;height:52px;background:#4a1e1a;color:var(--err)"><span class="ms" style="font-size:24px">stop</span></button></div>`}
-  run.innerHTML=h+`<div class="dots">${[0,1,2].map(i=>`<i class="${i===page?'on':''}"></i>`).join('')}</div>`;
+  if(page===0){
+    h=`${arc(paused?.45:.36,paused?'#4a5653':RUN,paused?'#1b2422':RUNC)}<span class="pillp ${paused?'calm':'run'}"><span class="ms f">${paused?'pause':'directions_run'}</span>${paused?'En pause':'Course · 1/2'}</span>
+     <div class="big num" style="margin:8px 0 4px;${paused?'color:#c9d4d1':''}">5:12</div>
+     <span class="hr"><span class="ms f">favorite</span><span class="num">152</span></span>
+     <div class="next"><i style="background:var(--walk);color:var(--on-walk)"><span class="ms f">directions_walk</span></i>Ensuite : Marche · 5:00</div>`;
+  }else if(page===1){
+    h=`<span class="pillp run" style="margin-bottom:10px"><span class="ms f">directions_run</span>Course · 5:12</span>
+     <div class="grid2"><div><b class="num">6:48</b><span>/km</span></div><div><b class="num">1,64</b><span>km</span></div><div><b class="num">14:20</b><span>temps</span></div><div><b class="num" style="color:var(--hr)">152</b><span>bpm · zone 3</span></div></div>
+     <div class="zones"><i></i><i></i><i class="on"></i><i></i><i></i></div>`;
+  }else{
+    h=`<div style="display:flex;align-items:center;gap:12px"><button class="round" aria-label="Intervalle précédent"><span class="ms">skip_previous</span></button><button class="round main" id="pz" aria-label="${paused?'Reprendre':'Pause'}"><span class="ms f">${paused?'play_arrow':'pause'}</span></button><button class="round" aria-label="Intervalle suivant"><span class="ms">skip_next</span></button></div>
+     <div style="display:flex;gap:12px;margin-top:14px"><button class="round sm" aria-label="Verrouiller"><span class="ms">water_lock</span></button><button class="round sm on" aria-label="Voix"><span class="ms f">record_voice_over</span></button><button class="round sm bad" aria-label="Terminer"><span class="ms f">stop</span></button></div>`;
+  }
+  live.innerHTML=h;
+  const scr=document.getElementById('runscr');
+  scr.querySelectorAll(':scope>.dots').forEach(d=>d.remove());
+  scr.insertAdjacentHTML('beforeend',dots(page));
   const pz=document.getElementById('pz');if(pz)pz.onclick=e=>{e.stopPropagation();paused=!paused;drawRun()};
 }
 document.getElementById('pl').onclick=()=>{page=Math.max(0,page-1);drawRun()};
 document.getElementById('pr').onclick=()=>{page=Math.min(2,page+1);drawRun()};
 drawRun();
-// le contenu laisse passer les clics vers le pager, sauf ses boutons
-const st=document.createElement('style');st.textContent='#runscr{position:relative;z-index:2;pointer-events:none}#runscr button{pointer-events:auto}.pager{z-index:1}';document.head.appendChild(st);
-
-add('4 · Marche','Même écran, couleur de phase différente (bleu). Libellé + haptique distinct, jamais la couleur seule.',
-`${arc(0.3,'#6aa9ff','#14284a')}<div class="lab walk">Marche · 3/6</div><div class="big num" style="margin:4px 0">1:24</div>
- <div class="hr"><span class="ms f">favorite</span>131</div><div class="dim" style="margin-top:10px">Ensuite · <span style="color:var(--run);font-weight:700">Course 1:30</span></div>`);
-
-add('5 · Terminer en avance','Depuis la page Contrôles (bouton stop): même choix que sur le téléphone.',
-`<div style="font-size:22px;font-weight:700;margin-bottom:4px">Terminer ?</div><div class="dim num" style="margin-bottom:12px">18:42 · 2,14 km</div>
- <button class="pill fill" style="height:46px;width:220px"><span class="ms f">save</span>Enregistrer</button>
- <button class="pill bad" style="height:46px;width:220px;margin-top:8px"><span class="ms">delete</span>Supprimer</button>
- <button class="pill tonal" style="height:40px;width:180px;margin-top:8px;font-size:15px">Continuer</button>`);
-
-add('6 · Bien joué','Distance, temps, calories vers le rang suivant. Envoi au téléphone puis à Health Connect.',
-`<div style="margin-bottom:2px">${rank(1,54)}</div><div style="font-size:24px;font-weight:800">Bien joué !</div>
- <div class="row3" style="width:200px;margin-top:6px"><div><b class="num" style="font-size:28px">3,6</b><span>km</span></div><div><b class="num" style="font-size:28px">31:04</b><span>durée</span></div></div>
- <div class="dim num" style="margin-top:6px">+312 kcal · Bronze I dans 68</div>
- <div style="display:flex;align-items:center;gap:6px;color:var(--calm);font-size:13px;font-weight:600;margin-top:8px"><span class="ms f" style="font-size:18px">check_circle</span>Envoyée au téléphone</div>`);
 </script>
 </body>
 </html>

@@ -31,10 +31,18 @@
 
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- "Le reste se règle sur le téléphone" on the watch opens the settings here (D52) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="openrun" android:host="settings" />
             </intent-filter>
             <!-- Health Connect asks the app to explain why it wants the permissions (Android 13 and before) -->
             <intent-filter>
@@ -53,6 +61,16 @@
                 <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
             </intent-filter>
         </activity-alias>
+
+        <!-- sessions recorded by the watch (D51) -->
+        <service
+            android:name=".watch.PhoneLinkService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/run/" />
+            </intent-filter>
+        </service>
 
         <service
             android:name=".run.RunService"

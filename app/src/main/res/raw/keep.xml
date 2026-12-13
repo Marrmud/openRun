@@ -1,3 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The week tips are found by name (tip_c25k_w2...), which the resource shrinker cannot see. -->
-<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@string/tip_*" />
+<!-- The week tips are found by name (tip_c25k_w2...), which the resource shrinker cannot see; the capabilities are read
+     by Google Play services, not by our code (without them the watch cannot find the phone, D51). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@string/tip_*,@array/android_wear_capabilities" />

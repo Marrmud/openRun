@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">openRun</string>
+    <string name="tile_name">Séance du jour</string>
+    <string name="notif_channel">Séance en cours</string>
+    <string name="notif_alert_channel">Séance oubliée</string>
+
+    <string name="today">Aujourd\'hui</string>
+    <string name="start">Démarrer</string>
+    <string name="lets_go">C\'est parti</string>
+    <string name="other_session">Autre séance</string>
+    <string name="free_run">Course libre</string>
+    <string name="settings">Réglages</string>
+    <string name="choose_program">Choisis un programme</string>
+    <string name="program_done">Programme terminé, bravo !</string>
+    <string name="week_day">Semaine %1$d · J%2$d</string>
+    <string name="week_n">Semaine %d</string>
+    <string name="day_n">Jour %d</string>
+    <string name="about_minutes">~%d min</string>
+    <string name="done_short">fait</string>
+    <string name="pending_sync">%d en attente du téléphone</string>
+    <string name="where_run">Où cours-tu cette séance ?</string>
+    <string name="where_outside">Dehors</string>
+    <string name="where_treadmill">Tapis</string>
+    <string name="skip_warmup">Sans échauffement</string>
+    <string name="skip_cooldown">Sans retour au calme</string>
+    <string name="repeat_times">× %d</string>
+
+    <string name="program_pre_c25k">Pré-C25K</string>
+    <string name="program_c25k">Du canapé au 5 km</string>
+    <string name="program_bridge_10k">Pont vers 10K</string>
+    <string name="program_c210k">Du canapé au 10 km</string>
+
+    <string name="phase_warmup">Échauffement</string>
+    <string name="phase_run">Course</string>
+    <string name="phase_walk">Marche</string>
+    <string name="phase_cooldown">Retour au calme</string>
+    <string name="next_is">Ensuite : %1$s · %2$s</string>
+    <string name="session_done">Séance terminée</string>
+    <string name="paused">En pause</string>
+
+    <string name="gps_searching">Recherche GPS…</string>
+    <string name="gps_ready">GPS prêt</string>
+    <string name="go_now">Partir sans attendre</string>
+    <string name="treadmill_ready">Sur tapis, sans GPS</string>
+
+    <string name="pace">/km</string>
+    <string name="km">km</string>
+    <string name="time">temps</string>
+    <string name="bpm_zone">bpm · zone %d</string>
+    <string name="bpm">bpm</string>
+    <string name="kcal">kcal</string>
+    <string name="remaining">restant</string>
+
+    <string name="pause">Pause</string>
+    <string name="resume">Reprendre</string>
+    <string name="previous">Intervalle précédent</string>
+    <string name="next">Intervalle suivant</string>
+    <string name="finish">Terminer</string>
+    <string name="finish_title">Terminer la séance ?</string>
+    <string name="save">Enregistrer</string>
+    <string name="discard">Supprimer</string>
+    <string name="keep_running">Continuer</string>
+    <string name="see_summary">Voir le bilan</string>
+    <string name="forgotten_title">Tu cours toujours ?</string>
+    <string name="forgotten_body">Séance finie il y a %d min</string>
+    <string name="forgotten_cut">Couper à la fin</string>
+    <string name="forgotten_keep_all">Tout garder</string>
+
+    <string name="well_done">Bien joué !</string>
+    <string name="duration">durée</string>
+    <string name="feeling_title">Comment c\'était ?</string>
+    <string name="skip">Passer</string>
+    <string name="sent_watch">Sur la montre</string>
+    <string name="sent_phone">Reçue par le téléphone</string>
+    <string name="sent_waiting">En attente du téléphone</string>
+    <string name="ok">Terminé</string>
+    <string name="cancel">Annuler</string>
+    <string name="lock">Verrouiller l\'écran</string>
+    <string name="rank_line">+%1$d kcal · %2$s dans %3$d</string>
+    <string-array name="rank_tiers">
+        <item>Fer</item><item>Bronze</item><item>Argent</item><item>Or</item><item>Platine</item><item>Diamant</item>
+    </string-array>
+    <string-array name="rank_divisions">
+        <item>I</item><item>II</item><item>III</item>
+    </string-array>
+    <string-array name="feelings">
+        <item>Très dur</item>
+        <item>Dur</item>
+        <item>Bien</item>
+        <item>Très bien</item>
+        <item>Facile</item>
+    </string-array>
+    <string name="see_phone">Sur ton téléphone</string>
+    <string name="unlock_hint">Glisse vers le haut pour déverrouiller</string>
+
+    <string name="vibrations">Vibrations</string>
+    <string name="voice_headphones">Voix (écouteurs)</string>
+    <string name="rest_on_phone">Le reste se règle sur le téléphone</string>
+    <string name="no_phone_yet">Ouvre openRun sur ton téléphone pour retrouver ton programme. En attendant, tout marche ici.</string>
+
+    <string name="voice_go">C\'est parti</string>
+    <string name="voice_done">Séance terminée, bravo</string>
+    <string name="voice_min_sec">%1$d minute %2$d</string>
+    <plurals name="voice_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <string name="nudge_title">Tu cours toujours ?</string>
+    <string name="nudge_text">Séance finie il y a %d min. Touche pour l\'enregistrer.</string>
+</resources>
